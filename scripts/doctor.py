@@ -1,4 +1,4 @@
-"""Developer diagnostics for a shared Linux/Windows codebase, not a LabVIEW probe."""
+"""Developer diagnostics for Linux/Windows; never claim a native LabVIEW probe."""
 from __future__ import annotations
 
 import importlib.util
@@ -23,10 +23,6 @@ def main() -> int:
     print("Native LabVIEW 2019 generation: Windows and verified NI installation required")
     print("Native VI builder verified: NOT CHECKED (M0 evidence required)")
     print("Ollama: Optional; no network probe performed")
-    print(
-        "Original requested path exists:",
-        Path("/home/aksm/Projects/lab_view_Ai_2019-main1/lab_view_Ai_2019-main").exists(),
-    )
 
     try:
         proc = subprocess.run(

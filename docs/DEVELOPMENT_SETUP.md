@@ -1,109 +1,85 @@
-# Development environment setup — Omarchy and Windows
+# Development environment — Omarchy Linux and Windows
 
-## Important platform fact
-**The cross-platform Python application can be developed on Omarchy (Arch-based Linux) and Windows. A genuine LabVIEW 2019 VI Scripting builder needs a compatible Windows LabVIEW 2019 installation.** Do not install or claim NI myRIO Toolkit operation on Linux merely because the Python tests pass.
+**Use [NEW_DEVICE_SETUP.md](NEW_DEVICE_SETUP.md) for the full instructions on any new computer.** This page explains developer conventions and how not to confuse unmerged branches, Python versions or native LabVIEW capability.
 
-## Existing Omarchy location
-The user's current project location:
+## Supported platforms and dependencies
 
-    /home/aksm/Projects/lab_view_Ai_2019-main1/lab_view_Ai_2019-main
+- Python **3.11–3.14**; recommended **3.12**. Omarchy system Python 3.15 is outside pyproject.toml's supported range.
+- Omarchy/Arch: use Git and uv to install Python 3.12 without replacing the system interpreter.
+- Windows: use Git and Python 3.12 via py launcher, or Git and uv.
+- Each repo clone and Git worktree owns a separate, untracked .venv.
+- Initial installation requires internet access for packages; model downloads and NI installation are independent.
+- PySide6, jsonschema, pydantic, httpx, platformdirs, pytest and Ruff are installed by the documented setup scripts.
+- Python is not loading NI DLLs directly. Windows LabVIEW 2019 **32-bit** is the target for myRIO 2019 Toolkit compatibility; this is distinct from Python interpreter bitness.
 
-Enter it, and check whether it has Git history:
-
-~~~bash
-cd /home/aksm/Projects/lab_view_Ai_2019-main1/lab_view_Ai_2019-main
-git rev-parse --is-inside-work-tree
-git remote -v
-~~~
-
-If it is a GitHub ZIP extract (no .git), do not destroy it. Clone the real repository alongside it instead:
+## Quick setup on Omarchy
 
 ~~~bash
-cd /home/aksm/Projects/lab_view_Ai_2019-main1
-git clone https://github.com/autonmousmobilerobotutas-prog/lab_view_Ai_2019.git lab_view_Ai_2019-dev
-cd lab_view_Ai_2019-dev
-~~~
+# Once per device if not installed already:
+sudo pacman -S --needed git uv
+uv python install 3.12
 
-If it is already a Git clone, stay in the existing folder and pull the current main branch:
-
-~~~bash
-git fetch origin
-git switch main
-git pull --ff-only origin main
-~~~
-
-## Omarchy / Arch Linux dependencies
-Install a supported Python interpreter and essential tools. Use distro packages where possible; on Omarchy, refer to your current package management policy. For typical Arch:
-
-~~~bash
-sudo pacman -S --needed git python python-pip
-~~~
-
-Prefer Python **3.12** when available; the bootstrap uses python3.12 or python3. Python 3.11–3.14 is declared at packaging level, but individual dependency compatibility must be tested against the selected interpreter. If Python 3.12 is unavailable through pacman, use a trusted Python version manager or official interpreter without replacing system Python.
-
-### Create project-local virtual environment
-
-~~~bash
-cd /home/aksm/Projects/lab_view_Ai_2019-main1/lab_view_Ai_2019-main
+# From your cloned repository root:
 bash scripts/setup_omarchy.sh
+.venv/bin/python --version
 .venv/bin/python scripts/doctor.py
 .venv/bin/python -m pytest -q
 .venv/bin/python -m ruff check .
 ~~~
 
-If working from the sibling Git clone, replace the cd path above with the clone's path. Setup creates **.venv inside the working directory**. It should be ignored by Git and never committed.
+If uv already exists via mise, do not needlessly install it again. The setup script should reuse an existing supported .venv, or create one via uv.
 
-Activate only if you prefer interactive commands:
-
-~~~bash
-source .venv/bin/activate
-python --version
-deactivate
-~~~
-
-The virtual environment setup needs internet initially to install packages. Afterward, basic tests and application runtime can operate offline; downloading a chosen Ollama model is a separate one-time operation.
-
-## Windows development
-
-Use a **separate Windows Git clone** under a Windows-native path such as C:\Projects\lab_view_Ai_2019; do not copy the Linux .venv.
+## Quick setup on Windows PowerShell
 
 ~~~powershell
-git clone https://github.com/autonmousmobilerobotutas-prog/lab_view_Ai_2019.git C:\Projects\lab_view_Ai_2019
-cd C:\Projects\lab_view_Ai_2019
-powershell -ExecutionPolicy Bypass -File .\scripts\setup_windows.ps1
+# From your cloned repository root:
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\setup_windows.ps1
 .\.venv\Scripts\python.exe scripts\doctor.py
 .\.venv\Scripts\python.exe -m pytest -q
 .\.venv\Scripts\python.exe -m ruff check .
 ~~~
 
-ExecutionPolicy Bypass here is scoped to the launched PowerShell process; it is not a request to disable the machine's policy globally. Alternatively run from an existing approved PowerShell session with the correct permissions.
+Never copy .venv across machines or operating systems. Never use system-wide sudo pip.
 
-**Windows LabVIEW preflight:** See docs/SETUP_AND_COMPATIBILITY.md. A Python 64-bit process is acceptable for the local file-job bridge even when LabVIEW+myRIO Toolkit requires LabVIEW 2019 32-bit, because Python is **not** loading LabVIEW DLLs directly.
+## Agent worktrees
 
-## Dependencies
+Read [AGENTS.md](../AGENTS.md) and [agent launch instructions](agents/START_HERE.md). Three agents own independent directories and Git branches:
+- AI/Core: agent/ai-core
+- LabVIEW bridge: agent/labview-bridge
+- Desktop UI/QA: agent/ui-qa
 
-- Editable install through pyproject.toml.
-- PySide6 for UI, installed by the setup scripts through optional ui extra.
-- pytest and ruff for offline test/quality checks.
-- Local Ollama is optional until agent A integrates it; do not hardcode a paid cloud API.
-- The NI LabVIEW application, toolkit and Studica binaries are separately installed/licensed and **not** pip packages.
+For a **fresh clone**, use remote refs (not git worktree add -b agent/... main, which would start empty and ignore work that was already pushed):
 
-## Platform matrix
+~~~bash
+git fetch origin
+git worktree add -b review-ai ../review-ai origin/agent/ai-core
+git worktree add -b review-bridge ../review-bridge origin/agent/labview-bridge
+git worktree add -b review-ui ../review-ui origin/agent/ui-qa
+~~~
 
-| Feature | Omarchy Linux | Windows without NI | Windows + verified LabVIEW 2019 |
-|---|---|---|---|
-| Python IR/schema tests | Yes | Yes | Yes |
-| Local Ollama (supported hardware) | Yes | Yes | Yes |
-| RAG planning | Yes | Yes | Yes |
-| Desktop PySide6 UI | Yes | Yes | Yes |
-| Fake/mock bridge | Yes | Yes | Yes |
-| Real native .vi generation | NO | NO | After M0 proof |
-| myRIO target deployment | NO | NO | Separate approvals and hardware testing |
+Those review branches are appropriate for inspection on a new device. To continue writing to an agent's remote branch, establish exclusive branch ownership and tracking separately. If Git reports the branch already exists, inspect git worktree list first.
+
+## Tests vs capability
+
+| Evidence | What it means |
+| --- | --- |
+| python scripts/doctor.py | Interpreter/dependencies/schema/repository baseline only |
+| pytest / ruff / compileall | Unit/code checks of files present on that branch |
+| PySide6 --smoke | UI initializes, no native VI evidence |
+| UI Plan → Approve → MOCK_ONLY | Simulated workflow; no native VI |
+| Windows LabVIEW BuilderProbe | Native functionality only when actually demonstrated and reviewed |
+
+As of this document's version, main is a scaffold while PRs #1, #2 and #3 remain separate. Agent C's current UI does not necessarily consume Agent A/B; factories/composition root and resource packaging remain lead-owned integration work. Never represent a fallback as verified AI or real VI generation.
+
+## M0 Windows gate
+
+Read [SETUP_AND_COMPATIBILITY.md](SETUP_AND_COMPATIBILITY.md). A verified LabVIEW 2019 installation and VI Scripting probe is **required but not sufficient**: the native bridge runner remains to be implemented and reviewed.
 
 ## Troubleshooting
-- pip "externally managed environment": run the .venv interpreter; never use sudo pip.
-- Python unsupported: select Python 3.12 with a version manager, then remove/recreate only your local .venv after confirming what it contains.
-- UI fails under Wayland: test QT_QPA_PLATFORM=xcb or QT_QPA_PLATFORM=offscreen for headless tests; check system Qt plugins.
-- VS Code or another editor points to system Python: select the repository's .venv interpreter.
-- Repo is a ZIP extract: use a real Git clone to enable branches, pushes and worktrees.
-- Three agents use worktrees: EACH worktree must run its own bootstrap, as .venv files are not portable across folder moves.
+
+- git rev-parse failure: find the real Git clone; ZIP extraction cannot use worktrees.
+- Python 3.15: choose uv-managed 3.12; do not alter system Python.
+- Missing activate script: first run setup inside that **specific** worktree.
+- .venv Python unsupported: rename only that environment before re-creating it.
+- UI absent on main: use agent/ui-qa branch until merged.
+- Native .vi absent: this is expected on Linux, Windows without NI, and Windows before M0/native runner.
