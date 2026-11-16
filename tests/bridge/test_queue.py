@@ -3,15 +3,17 @@ from __future__ import annotations
 
 import copy
 import json
+import threading
 import time
 
 import pytest
 
+from labview_ai.bridge.adapter import AdapterResult
 from labview_ai.bridge.errors import JobInProgressError, JobNotFoundError
 from labview_ai.bridge.ids import new_job_id
 from labview_ai.bridge.mock_adapter import MockBuilderAdapter, MockOptions
 from labview_ai.bridge.paths import WorkspaceLayout
-from labview_ai.bridge.queue import JobQueue
+from labview_ai.bridge.queue import LEASE_GRACE_SECONDS, JobQueue
 
 FIXED_JOB_ID = "11111111-1111-4111-8111-111111111111"
 SECOND_JOB_ID = "22222222-2222-4222-8222-222222222222"
@@ -170,6 +172,157 @@ def test_live_lease_prevents_double_execution(layout, add_spec) -> None:
     with pytest.raises(JobInProgressError):
         queue.run(enqueued.job_id)
     assert queue.result(enqueued.job_id) is None
+
+
+class _BlockingMockAdapter:
+    """Mock adapter that holds the job open until the test releases it."""
+
+    name = "mock"
+    produces_native_artifacts = False
+
+    def __init__(self) -> None:
+        self.started = threading.Event()
+        self.release = threading.Event()
+
+    def available(self):
+        return True, ()
+
+    def build(self, context, *, timeout_seconds):
+        self.started.set()
+        if not self.release.wait(timeout=5.0):
+            raise RuntimeError("test adapter was not released")
+        return AdapterResult(
+            state="mock_only",
+            validation_level="NONE",
+            diagnostics=("MOCK_ONLY: blocking test adapter; no VI was produced.",),
+        )
+
+
+def _start_run(queue: JobQueue, job_id: str) -> tuple[threading.Thread, dict]:
+    outcome: dict = {}
+
+    def target() -> None:
+        try:
+            outcome["result"] = queue.run(job_id)
+        except BaseException as exc:  # surfaced to the test thread
+            outcome["error"] = exc
+
+    thread = threading.Thread(target=target, daemon=True)
+    thread.start()
+    return thread, outcome
+
+
+def _wait_for_live_lease(layout: WorkspaceLayout, job_id: str, fake_clock) -> dict:
+    deadline = time.monotonic() + 2.0
+    while time.monotonic() < deadline:
+        lease = layout.read_json(f"requests/{job_id}/.lease", max_bytes=8 * 1024)
+        if isinstance(lease, dict) and float(lease.get("expires_at", 0)) > fake_clock.wall_time():
+            return lease
+        time.sleep(0.01)
+    raise AssertionError("lease was not renewed before the simulated expiry")
+
+
+def test_lease_outlives_the_default_ttl_for_a_long_timeout(
+    layout, add_spec, fake_clock
+) -> None:
+    adapter = _BlockingMockAdapter()
+    queue = JobQueue(layout, adapter, clock=fake_clock)
+    enqueued = queue.enqueue(
+        add_spec, approved=True, backend="mock", timeout_seconds=600
+    )
+
+    thread, outcome = _start_run(queue, enqueued.job_id)
+    try:
+        assert adapter.started.wait(2.0)
+        lease = layout.read_json(f"requests/{enqueued.job_id}/.lease", max_bytes=8 * 1024)
+        # The lease must cover the full 600 s timeout plus grace, not the 300 s
+        # baseline TTL.
+        assert lease["expires_at"] >= fake_clock.wall_time() + 600 + LEASE_GRACE_SECONDS
+
+        # Simulate the job still running after 300 s of wall-clock time.
+        fake_clock.advance(350)
+        assert layout.read_json(f"requests/{enqueued.job_id}/.lease")["expires_at"] > (
+            fake_clock.wall_time()
+        )
+
+        # A concurrent builder must not be able to start the same job.
+        other_queue = JobQueue(layout, MockBuilderAdapter(), clock=fake_clock)
+        with pytest.raises(JobInProgressError):
+            other_queue.run(enqueued.job_id)
+        assert other_queue.recover() == ()
+    finally:
+        adapter.release.set()
+        thread.join(5.0)
+
+    assert "error" not in outcome, outcome.get("error")
+    assert outcome["result"].state == "mock_only"
+
+
+def test_lease_is_renewed_while_a_runaway_adapter_is_still_running(
+    layout, add_spec, fake_clock
+) -> None:
+    adapter = _BlockingMockAdapter()
+    queue = JobQueue(
+        layout,
+        adapter,
+        clock=fake_clock,
+        lease_renew_interval_seconds=0.01,
+    )
+    enqueued = queue.enqueue(
+        add_spec, approved=True, backend="mock", timeout_seconds=600
+    )
+
+    thread, outcome = _start_run(queue, enqueued.job_id)
+    try:
+        assert adapter.started.wait(2.0)
+        # Move past the initial timeout+grace expiry.  Only renewal can keep
+        # this lease live.
+        fake_clock.advance(700)
+        lease = _wait_for_live_lease(layout, enqueued.job_id, fake_clock)
+        assert lease["renewed_at"]
+        assert lease["expires_at"] > fake_clock.wall_time()
+
+        other_queue = JobQueue(layout, MockBuilderAdapter(), clock=fake_clock)
+        with pytest.raises(JobInProgressError):
+            other_queue.run(enqueued.job_id)
+        assert other_queue.recover() == ()
+    finally:
+        adapter.release.set()
+        thread.join(5.0)
+
+    # The simulated elapsed time exceeds the job deadline, so the queue must
+    # honestly fail it even though the lease was renewed.
+    assert "error" not in outcome, outcome.get("error")
+    result = outcome["result"]
+    assert result.state == "failed"
+    assert result.error_code == "BUILD_TIMEOUT"
+    assert "BUILD_TIMEOUT" in " | ".join(result.diagnostics)
+
+
+def test_recovery_after_lease_expiration(layout, add_spec, fake_clock) -> None:
+    queue = JobQueue(layout, MockBuilderAdapter(), clock=fake_clock)
+    enqueued = queue.enqueue(
+        add_spec, approved=True, backend="mock", timeout_seconds=600
+    )
+    layout.write_json(
+        f"requests/{enqueued.job_id}/.lease",
+        {
+            "job_id": enqueued.job_id,
+            "token": "crashed-builder",
+            "pid": 99,
+            "created_at": "2026-01-01T00:00:00Z",
+            "expires_at": fake_clock.wall_time() + 600 + LEASE_GRACE_SECONDS,
+        },
+        replace=False,
+    )
+
+    fake_clock.advance(600 + LEASE_GRACE_SECONDS + 1)
+    recovered = queue.recover()
+    assert len(recovered) == 1
+    result = recovered[0]
+    assert result.state == "failed"
+    assert result.error_code == "INTERRUPTED_BEFORE_BUILD"
+    assert "was not silently re-run" in " | ".join(result.diagnostics)
 
 
 def test_recovery_records_orphaned_queued_job(layout, add_spec) -> None:

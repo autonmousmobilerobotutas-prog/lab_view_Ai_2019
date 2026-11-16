@@ -93,10 +93,14 @@ contract decision.
 6. **Idempotency.** Auto-submitted identical content maps to one job ID via a
    SHA-256 idempotency index. Repeating a job ID returns the immutable result. A
    different spec under the same job ID is rejected as `JOB_CONFLICT`.
-7. **Leases and recovery.** A live lease prevents double execution. Stale
-   leases are cleared; interrupted partial staging/generated files are moved
-   into quarantine and recorded as `RECOVERED_INCOMPLETE_BUILD` or
-   `INTERRUPTED_BEFORE_BUILD`. File existence is never treated as success.
+7. **Leases and recovery.** A live lease prevents double execution. Each lease
+   lasts at least the job's full timeout plus a 60 s grace period (even when the
+   300 s baseline TTL is shorter) and is renewed by a background heartbeat while
+   the adapter runs, so ownership cannot expire under a slow job. Renewal never
+   recreates a missing or stolen lease. Stale leases are cleared; interrupted
+   partial staging/generated files are moved into quarantine and recorded as
+   `RECOVERED_INCOMPLETE_BUILD` or `INTERRUPTED_BEFORE_BUILD`. File existence is
+   never treated as success.
 8. **Timeouts and errors.** A job has a bounded deadline. Late results are
    discarded, unexpected adapter exceptions become bounded failures and
    diagnostics are redacted before persistence.

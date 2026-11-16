@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import os
 import shutil
+import threading
 import uuid
 from dataclasses import dataclass
 from pathlib import Path
@@ -55,6 +56,9 @@ from .util import (
 )
 
 LEASE_TTL_SECONDS = 300.0
+LEASE_GRACE_SECONDS = 60.0
+MAX_LEASE_RENEW_INTERVAL_SECONDS = 30.0
+MIN_LEASE_RENEW_INTERVAL_SECONDS = 1.0
 MAX_ARTIFACTS = 50
 
 
@@ -75,14 +79,22 @@ class JobQueue:
         *,
         clock: Clock | None = None,
         lease_ttl_seconds: float = LEASE_TTL_SECONDS,
+        lease_renew_interval_seconds: float | None = None,
         schema_path: Path | None = None,
     ) -> None:
         if lease_ttl_seconds <= 0:
             raise ValueError("lease_ttl_seconds must be positive")
+        if lease_renew_interval_seconds is not None and lease_renew_interval_seconds <= 0:
+            raise ValueError("lease_renew_interval_seconds must be positive")
         self.layout = layout
         self.adapter = adapter
         self.clock = clock or system_clock
         self.lease_ttl_seconds = float(lease_ttl_seconds)
+        self.lease_renew_interval_seconds = (
+            float(lease_renew_interval_seconds)
+            if lease_renew_interval_seconds is not None
+            else None
+        )
         self.schema_path = schema_path
 
     # --------------------------------------------------------------- submit
@@ -327,7 +339,8 @@ class JobQueue:
             return existing
 
         envelope, validation = self.load_queued(job_id)
-        lease_token = self._acquire_lease(job_id)
+        lease_seconds = self._lease_duration(envelope.timeout_seconds)
+        lease_token = self._acquire_lease(job_id, lease_seconds)
         if lease_token is None:
             raise JobInProgressError(
                 "another builder holds a valid lease for this job",
@@ -338,9 +351,17 @@ class JobQueue:
                 ),
             )
 
+        renewer = _LeaseRenewer(
+            self,
+            job_id,
+            lease_token,
+            lease_seconds,
+            interval_seconds=self._lease_renew_interval(lease_seconds),
+        )
         attempts = self._attempts(job_id) + 1
         log = DiagnosticLog(self.layout.log_path(job_id))
         try:
+            renewer.start()
             self._write_status(job_id, "building", attempts, ())
             self._log(
                 job_id,
@@ -509,6 +530,7 @@ class JobQueue:
             )
             return result
         finally:
+            renewer.stop()
             self._release_lease(job_id, lease_token)
 
     # ------------------------------------------------------------- read APIs
@@ -1080,14 +1102,42 @@ class JobQueue:
         return tuple(moved), tuple(problems)
 
     # ------------------------------------------------------------------ lease
-    def _acquire_lease(self, job_id: str) -> str | None:
+    def _lease_duration(self, timeout_seconds: float) -> float:
+        """Return a lease that cannot expire before the job deadline.
+
+        A job may legitimately run for its full ``timeout_seconds``.  The lease
+        therefore lasts for at least the timeout plus a grace period, even when
+        the configured baseline TTL is shorter.
+        """
+        return max(
+            self.lease_ttl_seconds,
+            float(timeout_seconds) + LEASE_GRACE_SECONDS,
+        )
+
+    def _lease_renew_interval(self, lease_seconds: float) -> float:
+        if self.lease_renew_interval_seconds is not None:
+            configured = self.lease_renew_interval_seconds
+        else:
+            configured = max(
+                MIN_LEASE_RENEW_INTERVAL_SECONDS,
+                min(
+                    MAX_LEASE_RENEW_INTERVAL_SECONDS,
+                    lease_seconds / 3.0,
+                ),
+            )
+        # Always renew well before expiry, even if a caller supplied a large
+        # interval explicitly.
+        return max(0.001, min(configured, lease_seconds / 2.0))
+
+    def _acquire_lease(self, job_id: str, lease_seconds: float) -> str | None:
         token = uuid.uuid4().hex
         lease = {
             "job_id": job_id,
             "token": token,
             "pid": os.getpid(),
             "created_at": self.clock.now_iso(),
-            "expires_at": self.clock.wall_time() + self.lease_ttl_seconds,
+            "expires_at": self.clock.wall_time() + lease_seconds,
+            "lease_seconds": lease_seconds,
         }
         relative = f"requests/{job_id}/.lease"
         for attempt in range(2):
@@ -1107,6 +1157,25 @@ class JobQueue:
                     diagnostics=(f"LEASE_FAILED: {exception_summary(exc)}",),
                 ) from exc
         return None
+
+    def _renew_lease(self, job_id: str, token: str, lease_seconds: float) -> bool:
+        """Extend our own lease; never overwrite a lease held by someone else."""
+        relative = f"requests/{job_id}/.lease"
+        try:
+            raw = self.layout.read_json(relative, max_bytes=8 * 1024)
+        except (BridgeError, OSError):
+            return False
+        if not isinstance(raw, dict) or raw.get("token") != token:
+            return False
+        renewed = dict(raw)
+        renewed["renewed_at"] = self.clock.now_iso()
+        renewed["expires_at"] = self.clock.wall_time() + lease_seconds
+        renewed["lease_seconds"] = lease_seconds
+        try:
+            self.layout.write_json(relative, renewed, replace=True)
+        except (BridgeError, OSError):
+            return False
+        return True
 
     def _lease_active(self, job_id: str) -> bool:
         try:
@@ -1220,6 +1289,49 @@ class JobQueue:
                     path.unlink()
             except (BridgeError, OSError, UnsafePathError):
                 continue
+
+
+class _LeaseRenewer:
+    """Extend a live lease while the adapter is executing.
+
+    The lease already lasts longer than the job deadline, but renewal protects
+    jobs whose adapter ignores its timeout or whose execution is unexpectedly
+    slow.  Renewal never resurrects a lease that was removed or stolen: the
+    token must still match the file on disk.
+    """
+
+    def __init__(
+        self,
+        queue: "JobQueue",
+        job_id: str,
+        token: str,
+        lease_seconds: float,
+        *,
+        interval_seconds: float,
+    ) -> None:
+        self._queue = queue
+        self._job_id = job_id
+        self._token = token
+        self._lease_seconds = lease_seconds
+        self._interval = interval_seconds
+        self._stop = threading.Event()
+        self._thread = threading.Thread(
+            target=self._loop,
+            name=f"labview-ai-lease-{job_id[:8]}",
+            daemon=True,
+        )
+
+    def start(self) -> None:
+        self._thread.start()
+
+    def stop(self) -> None:
+        self._stop.set()
+        if self._thread.is_alive():
+            self._thread.join(timeout=max(1.0, self._interval * 2.0))
+
+    def _loop(self) -> None:
+        while not self._stop.wait(self._interval):
+            self._queue._renew_lease(self._job_id, self._token, self._lease_seconds)
 
 
 def _validated_timeout(timeout_seconds: float, *, job_id: str | None) -> float:
