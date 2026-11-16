@@ -1,0 +1,34 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "labview-ai-copilot-2019"
+version = "0.1.0"
+description = "Local-first LabVIEW 2019 AI programming assistant (design/development scaffold)"
+readme = "README.md"
+requires-python = ">=3.11,<3.15"
+dependencies = [
+  "pydantic>=2.9,<3",
+  "jsonschema>=4.21,<5",
+  "httpx>=0.27,<1",
+  "platformdirs>=4,<6",
+]
+
+[project.optional-dependencies]
+ui = ["PySide6>=6.7,<7"]
+dev = ["pytest>=8,<10", "ruff>=0.9,<1"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+exclude = [".venv", ".git", "workspace", "data"]
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I"]

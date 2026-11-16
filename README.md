@@ -83,3 +83,11 @@ Use [`docs/DESIGN_REVIEW.md`](docs/DESIGN_REVIEW.md) for a formal team sign-off.
 ## License
 
 No license has been selected for project-authored source. Repository is intended to be private pending team agreement on permissions, third-party notices and redistribution. This does not change licenses of referenced LabVIEW, NI, Qt, Studica or model software.
+
+## Development with three specialized agents
+
+**If you are starting coding on Omarchy or Windows**, first read [AGENTS.md](AGENTS.md), then [Three-agent launch plan](docs/agents/START_HERE.md) and [Development environment setup](docs/DEVELOPMENT_SETUP.md).
+
+The team works in three isolated Git worktrees: AI/Core, LabVIEW Bridge, and UI/QA. Their [ready-to-copy prompts](docs/agents/START_HERE.md) define exclusive ownership and shared contracts. The repo now provides a cross-platform Python package scaffold, a [setup script for Omarchy](scripts/setup_omarchy.sh), a [Windows PowerShell setup](scripts/setup_windows.ps1), a simple [doctor check](scripts/doctor.py), and a starter contract test. These **do not implement the native LabVIEW VI builder yet**.
+
+Linux supports offline planner/UI and MOCK_ONLY bridge tests. **Actual LabVIEW 2019 VI Scripting remains Windows-only and blocked until the M0 native proof passes.**
