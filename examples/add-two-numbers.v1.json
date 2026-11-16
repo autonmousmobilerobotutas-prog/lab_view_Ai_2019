@@ -1,0 +1,51 @@
+{
+  "schema_version": "1.0.0",
+  "vi": {
+    "name": "Add_Two_Numbers",
+    "target": "host",
+    "description": "Sum two DBL inputs."
+  },
+  "controls": [
+    {
+      "id": "a",
+      "name": "A",
+      "data_type": "DBL"
+    },
+    {
+      "id": "b",
+      "name": "B",
+      "data_type": "DBL"
+    }
+  ],
+  "indicators": [
+    {
+      "id": "sum",
+      "name": "Sum",
+      "data_type": "DBL"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "add1",
+      "key": "numeric.add"
+    }
+  ],
+  "connections": [
+    {
+      "from": "a.value",
+      "to": "add1.x"
+    },
+    {
+      "from": "b.value",
+      "to": "add1.y"
+    },
+    {
+      "from": "add1.result",
+      "to": "sum.value"
+    }
+  ],
+  "behavior": "build_only",
+  "provenance": [
+    "docs/VI_SPECIFICATION.md"
+  ]
+}
