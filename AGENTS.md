@@ -42,11 +42,8 @@ Use src/labview_ai/contracts.py. Agent A implements PlannerPort; Agent B impleme
 ## Efficiency gates
 Sprint 1: freeze shared contract and implement *fake offline end-to-end demo* with honest mock status. Sprint 2: establish Windows M0 native scripting proof. Sprint 3: real validated native generation for one host Add VI. Only then expand AI plans, Studica templates and editing.
 
-## Machine-specific workspace
-Omarchy checkout requested by owner:
-    /home/aksm/Projects/lab_view_Ai_2019-main1/lab_view_Ai_2019-main
-
-This may be an unpacked ZIP rather than a Git clone; verify git rev-parse before attempting worktrees. Never delete or overwrite it blindly. A .venv is machine-specific, excluded from Git, and must be recreated separately in each worktree and on Windows.
+## Portable machine workspaces
+The repository may be cloned into any writable user folder on Omarchy or Windows. Follow docs/NEW_DEVICE_SETUP.md for fresh-device instructions. Confirm git rev-parse succeeds before creating worktrees; a downloaded ZIP has no Git history. Do not delete or overwrite an existing developer folder blindly. Every Git worktree and each operating system needs its own untracked .venv. An Omarchy system Python 3.15 must not be used for this project; prefer uv-managed Python 3.12 without altering system Python.
 
 ## Stop / escalation conditions
 Stop or mark blocked if: native scripting unverified, missing license/target, unknown pins, wrong bitness, missing subVI or proprietary rights. State the evidence needed; do not silently substitute pseudocode for a real VI.

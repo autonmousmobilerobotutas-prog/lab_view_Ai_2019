@@ -31,3 +31,9 @@ venv/
 Thumbs.db
 .DS_Store
 *.log
+
+# Editable installs and build tools
+*.egg-info/
+.ruff_cache/
+dist/
+build/

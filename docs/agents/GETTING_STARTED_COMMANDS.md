@@ -1,57 +1,67 @@
-# Quick command cards
+# Quick command cards — any Omarchy or Windows device
 
-## Omarchy — original folder
+The actual GitHub repository must be **cloned**; ZIP downloads lack Git history. The original developer's home directory is not required on other machines. See [new-device setup](../NEW_DEVICE_SETUP.md) for instructions and troubleshooting.
+
+## Omarchy: first clone and verify
+
 ~~~bash
-cd /home/aksm/Projects/lab_view_Ai_2019-main1/lab_view_Ai_2019-main
-git rev-parse --is-inside-work-tree || echo "ZIP extraction: create separate clone"
+sudo pacman -S --needed git uv
+uv python install 3.12
+mkdir -p "$HOME/Projects"
+cd "$HOME/Projects"
+git clone https://github.com/autonmousmobilerobotutas-prog/lab_view_Ai_2019.git
+cd lab_view_Ai_2019
 bash scripts/setup_omarchy.sh
 .venv/bin/python scripts/doctor.py
+.venv/bin/python -m pytest -q
 ~~~
 
-## Omarchy — Git clone (if the original folder is a ZIP)
-~~~bash
-cd /home/aksm/Projects/lab_view_Ai_2019-main1
-git clone https://github.com/autonmousmobilerobotutas-prog/lab_view_Ai_2019.git lab_view_Ai_2019-dev
-cd lab_view_Ai_2019-dev
-bash scripts/setup_omarchy.sh
+If uv is already installed, skip its pacman installation. Python 3.15 is not supported; keep system Python untouched.
+
+## Windows PowerShell: clone and verify
+
+~~~powershell
+New-Item -ItemType Directory -Force -Path "$HOME\Projects" | Out-Null
+Set-Location "$HOME\Projects"
+git clone https://github.com/autonmousmobilerobotutas-prog/lab_view_Ai_2019.git
+Set-Location .\lab_view_Ai_2019
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\setup_windows.ps1
+.\.venv\Scripts\python.exe scripts\doctor.py
+.\.venv\Scripts\python.exe -m pytest -q
 ~~~
 
-## Three independent agent branches
-Run from actual **clone**, after pulling main:
+Install Git and Python 3.12 or uv beforehand. NI LabVIEW is not installed by Python setup.
+
+## Three already-pushed agent branches: view them on a new device
 
 ~~~bash
 git fetch origin
-git switch main
-git pull --ff-only origin main
-git worktree add -b agent/ai-core ../lv-agent-ai-core main
-git worktree add -b agent/labview-bridge ../lv-agent-labview-bridge main
-git worktree add -b agent/ui-qa ../lv-agent-ui-qa main
-for dir in ../lv-agent-ai-core ../lv-agent-labview-bridge ../lv-agent-ui-qa; do
-    (cd "$dir" && bash scripts/setup_omarchy.sh)
-done
+git worktree list
+git worktree add -b review-ai ../review-ai origin/agent/ai-core
+git worktree add -b review-bridge ../review-bridge origin/agent/labview-bridge
+git worktree add -b review-ui ../review-ui origin/agent/ui-qa
 ~~~
 
-Do not rerun worktree add after branches already exist. First inspect git worktree list.
+Each worktree must run its **own** Linux or Windows setup script to create its own .venv. Do not create those review branches if they already exist. For a collaborator who will **push** onto an agent branch, coordinate a single branch writer and use the existing remote tracking branch rather than an independent review branch.
 
-## Launch prompts
-1. Open ../lv-agent-ai-core in Agent A terminal/editor; paste PROMPT_AGENT_A_AI_CORE.md.
-2. Open ../lv-agent-labview-bridge in Agent B terminal/editor; paste PROMPT_AGENT_B_LABVIEW_BRIDGE.md.
-3. Open ../lv-agent-ui-qa in Agent C terminal/editor; paste PROMPT_AGENT_C_UI_QA.md.
+## Run the current UI branch on Omarchy
 
-## Local verification
 ~~~bash
-.venv/bin/python -m pytest -q
-.venv/bin/python -m ruff check .
-.venv/bin/python scripts/doctor.py
+cd ../review-ui
+bash scripts/setup_omarchy.sh
+QT_QPA_PLATFORM=offscreen .venv/bin/python -m labview_ai.ui --smoke
+.venv/bin/python -m labview_ai.ui --skip-probe
 ~~~
 
-## Windows
-~~~powershell
-cd C:\Projects\lab_view_Ai_2019
-powershell -ExecutionPolicy Bypass -File .\scripts\setup_windows.ps1
-.\.venv\Scripts\python.exe -m pytest -q
-.\.venv\Scripts\python.exe scripts\doctor.py
-~~~
+On Windows use the PowerShell setup script and .venv\Scripts\python.exe -m labview_ai.ui --skip-probe. Smoke/UI demo does not prove native VI generation.
 
-## Clone repository
-https://github.com/autonmousmobilerobotutas-prog/lab_view_Ai_2019
+## Continue development
+
+- Agent A: [PROMPT_AGENT_A_AI_CORE.md](PROMPT_AGENT_A_AI_CORE.md)
+- Agent B: [PROMPT_AGENT_B_LABVIEW_BRIDGE.md](PROMPT_AGENT_B_LABVIEW_BRIDGE.md)
+- Agent C: [PROMPT_AGENT_C_UI_QA.md](PROMPT_AGENT_C_UI_QA.md)
+- Lead: own shared contracts, packaging, integration and reviewed merge sequence.
+
+To test work on any branch: run pytest, Ruff, compileall and doctor using that branch's .venv interpreter. Main remains a scaffold until the open pull requests are reviewed and merged.
+
+**GitHub:** https://github.com/autonmousmobilerobotutas-prog/lab_view_Ai_2019
