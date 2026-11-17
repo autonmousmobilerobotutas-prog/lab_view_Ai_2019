@@ -1,0 +1,63 @@
+{
+  "revision": "local-registry-v1",
+  "status": "candidate-unverified",
+  "warning": "Logical mappings only. No LabVIEW class name, method name or terminal reference may be filled in until the Windows LabVIEW 2019 M0 proof records it. native_verified must remain false in this revision.",
+  "nodes": {
+    "numeric.add": {
+      "kind": "primitive",
+      "targets": [
+        "host"
+      ],
+      "status": "candidate-unverified",
+      "native_verified": false,
+      "native_class_name": null,
+      "native_terminal_refs": null,
+      "ports": {
+        "x": {
+          "direction": "in",
+          "type": "DBL",
+          "required": true
+        },
+        "y": {
+          "direction": "in",
+          "type": "DBL",
+          "required": true
+        },
+        "result": {
+          "direction": "out",
+          "type": "DBL",
+          "required": true
+        }
+      },
+      "note": "Add primitive must be located and verified in the actual LabVIEW 2019 installation before use."
+    },
+    "boolean.and": {
+      "kind": "primitive",
+      "targets": [
+        "host"
+      ],
+      "status": "candidate-unverified",
+      "native_verified": false,
+      "native_class_name": null,
+      "native_terminal_refs": null,
+      "ports": {
+        "x": {
+          "direction": "in",
+          "type": "Boolean",
+          "required": true
+        },
+        "y": {
+          "direction": "in",
+          "type": "Boolean",
+          "required": true
+        },
+        "result": {
+          "direction": "out",
+          "type": "Boolean",
+          "required": true
+        }
+      },
+      "note": "Boolean AND primitive must be located and verified in the actual LabVIEW 2019 installation before use."
+    }
+  }
+}

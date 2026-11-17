@@ -1,0 +1,39 @@
+{
+  "schema": "labview-ai-m0-evidence/v1",
+  "m0_passed": false,
+  "_instructions": [
+    "Copy this file OUTSIDE the public Git tree and fill it on the genuine Windows LabVIEW 2019 machine.",
+    "Do not set m0_passed=true until the generated VI has been reopened and both functional cases pass.",
+    "Do not add .vi files, screenshots, NI/Studica binaries, license data or private paths to the repository.",
+    "generated_vi_sha256 must be the lowercase SHA-256 of the actual reopened Add_Two_Numbers.vi.",
+    "The Python native adapter rejects this file while m0_passed is false and no native runner is implemented."
+  ],
+  "labview": {
+    "year": 2019,
+    "bitness": null,
+    "version": "",
+    "vi_scripting_enabled": false,
+    "myrio_toolkit_installed": null
+  },
+  "environment": {
+    "windows_version": "",
+    "machine": "",
+    "recorded_at": "",
+    "notes": ""
+  },
+  "builder_probe": {
+    "probe_vi_sha256": "",
+    "probe_created_manually_in_gui": false,
+    "scripting_operations_observed": [],
+    "failures": []
+  },
+  "generated_vi_sha256": "",
+  "functional_tests": [],
+  "artifacts_outside_repository": [
+    "C:\\Users\\<you>\\labview-ai-evidence\\M0-YYYYMMDD\\BuilderProbe.vi",
+    "C:\\Users\\<you>\\labview-ai-evidence\\M0-YYYYMMDD\\Add_Two_Numbers.vi"
+  ],
+  "reviewer": "",
+  "recorded_at": "",
+  "notes": ""
+}
