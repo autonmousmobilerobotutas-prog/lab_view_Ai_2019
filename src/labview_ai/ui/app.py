@@ -1,0 +1,99 @@
+"""Application bootstrap: argument parsing, error boundary, event loop.
+
+Usage::
+
+    python -m labview_ai.ui             # interactive window
+    python -m labview_ai.ui --smoke     # start, render, print proof line, exit 0
+    python -m labview_ai.ui --skip-probe  # skip the loopback Ollama refresh
+
+``--smoke`` performs no network I/O, which keeps headless evidence deterministic.
+"""
+from __future__ import annotations
+
+import argparse
+import os
+import sys
+import time
+import traceback
+from collections.abc import Sequence
+
+
+def _install_excepthook(*, show_dialog: bool) -> None:
+    """Log every unhandled exception; optionally show it in a dialog too."""
+
+    def _hook(exc_type: type[BaseException], exc: BaseException, tb: object) -> None:
+        text = "".join(traceback.format_exception(exc_type, exc, tb))
+        print("Unhandled exception in LabVIEW AI Copilot UI:\n" + text, file=sys.stderr)
+        if not show_dialog:
+            return
+        try:
+            from PySide6.QtWidgets import QApplication, QMessageBox
+
+            if QApplication.instance() is not None:
+                QMessageBox.critical(
+                    None,
+                    "Unexpected error",
+                    f"{exc_type.__name__}: {exc}\n\nFull details were written to stderr.",
+                )
+        except Exception:  # noqa: BLE001 - never raise from the error boundary
+            pass
+
+    sys.excepthook = _hook
+
+
+def _build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="python -m labview_ai.ui",
+        description=(
+            "LabVIEW AI Copilot 2019 desktop companion (planning + mock build status; "
+            "native VI generation is Windows-only and unverified)."
+        ),
+    )
+    parser.add_argument(
+        "--smoke",
+        action="store_true",
+        help="start the window, render briefly, print a proof line and exit 0",
+    )
+    parser.add_argument(
+        "--skip-probe",
+        action="store_true",
+        help="do not probe the local Ollama endpoint on startup",
+    )
+    return parser
+
+
+def run(argv: Sequence[str] | None = None) -> int:
+    raw = list(sys.argv if argv is None else argv)
+    args, qt_args = _build_parser().parse_known_args(raw[1:])
+
+    from PySide6.QtWidgets import QApplication
+
+    app = QApplication([raw[0], *qt_args])
+    app.setApplicationName("LabVIEW AI Copilot 2019")
+
+    offscreen = os.environ.get("QT_QPA_PLATFORM", "") == "offscreen"
+    _install_excepthook(show_dialog=not (args.smoke or offscreen))
+
+    from labview_ai.ui.main_window import MainWindow
+
+    probe_on_start = not (args.skip_probe or args.smoke)
+    window = MainWindow(probe_on_start=probe_on_start)
+    window.show()
+
+    if args.smoke:
+        deadline = time.monotonic() + 0.6
+        while time.monotonic() < deadline:
+            app.processEvents()
+            time.sleep(0.01)
+        print("SMOKE_OK " + window.smoke_summary())
+        window.close()
+        app.processEvents()
+        window.deleteLater()
+        app.processEvents()
+        return 0
+
+    return app.exec()
+
+
+if __name__ == "__main__":  # pragma: no cover
+    sys.exit(run())
