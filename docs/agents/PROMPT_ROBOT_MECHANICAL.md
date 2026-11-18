@@ -2,7 +2,7 @@
 
 Read `AGENTS.md`, `docs/design/PHYSICAL_CAD_AND_PLACEMENT.md`, `design/robot/layout_concept.v1.json`, `docs/design/TEST_MATRIX.md`.
 
-Own only `engineering/mechanical/**`, `tests/mechanical/**`, `docs/mechanical/**`. Lead owns shared layout JSON and schemas; propose edits in PR description.
+Own only `src/labview_ai/engineering/mechanical/**`, `tests/mechanical/**`, `docs/mechanical/**`. Lead owns shared layout JSON and schemas; propose edits in PR description.
 
 Plan module that receives measured motor geometry, actual wheel/shaft and bracket geometry, chassis channel holes, lift reach and masses; returns fit/clearance/gusset/stability checks with **blocked_missing_evidence** when dimensions are absent. Use candidate Drive CAD STEP 62534 motor mount, 62688 motor and 64423 gusset as *references*, never as proof installed. Include FL/FR/RL/RR labels, positive rotation, hub access, encoder connector, wire sweep, tip margin, arm collision and battery accessibility. Clarify real bracket loads and manufacturer torque data before claiming safety.
 
