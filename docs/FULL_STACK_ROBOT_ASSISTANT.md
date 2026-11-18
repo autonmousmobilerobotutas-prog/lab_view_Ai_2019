@@ -63,9 +63,9 @@ flowchart TD
 
 | Module | Now / target | Functions |
 | --- | --- | --- |
-| Project dashboard | **Target** | Goals, physical build stage, blockers, upcoming evidence gates, team tasks |
+| Project dashboard / kit viewer | **Partial — this upgrade** | Read-only kit dialog with component/subsystem status; full task dashboard remains planned |
 | Hardware catalog | **This upgrade** | Search 19 evidence-linked records, count known vs unknown, audit verification gaps |
-| Technical knowledge | Existing metadata interface + **target** | Retrieve permitted local documents with source, version and quoted claim support |
+| Technical knowledge | **Partial — this upgrade** | Grounded deterministic component Q&A in the UI / CLI; general local document RAG is planned |
 | Electrical engineering | **Target** | Power budget, fuse review, pin allocation, board compatibility, fault checklist |
 | Mechanical engineering | **Target** | Wheel geometry, chassis BOM, dimensions, stability, load and CAD reference map |
 | LabVIEW programming | Existing limited planner + mock builder | Explain/project code, generate validated host VI specifications, eventually native VI via NI VI Scripting |
@@ -74,7 +74,7 @@ flowchart TD
 | Verification & logbook | **Target** | Test cases, instrumentation, sign-offs, evidence hashes and reproducible trials |
 | Report/presentation | **Target** | Source-grounded academic writing with observed vs tested vs planned distinctions |
 
-The inventory CLI is intentionally simple: no LLM or plugin required. The broader router/RAG, connected app synchronization, interactive engineering diagrams and robot telemetry are **future implementation milestones**, not completed features.
+The inventory CLI and desktop **Ask robot** / **Robot kit** controls are intentionally simple: no LLM, cloud plugin or hardware connection is required. The broader AI task router/RAG, connected app synchronization, rich engineering diagrams and robot telemetry are **future implementation milestones**, not completed features.
 
 ## 5. Robot control architecture (design option; not proven)
 
@@ -170,7 +170,7 @@ Never infer electrical ratings or pin addresses from a model name alone. A store
 
 ## 8. UI and interaction specification
 
-Home: **Robot Overview** with current prototype picture (if explicitly supplied), maturity of each subsystem, blockers, kit model and last evidence date. Tabs: **Assistant**, **Components**, **Electrical & Pin Map**, **Mechanical/CAD**, **LabVIEW**, **ROS/Navigation**, **Vision/Arm**, **Tests**, **Documentation**, **Settings**. A task can be routed between modules without losing component context.
+Future home: **Robot Overview** with current prototype picture (if explicitly supplied), maturity of each subsystem, blockers, kit model and last evidence date. Tabs: **Assistant**, **Components**, **Electrical & Pin Map**, **Mechanical/CAD**, **LabVIEW**, **ROS/Navigation**, **Vision/Arm**, **Tests**, **Documentation**, **Settings**. A task can be routed between modules without losing component context.
 
 Every answer about the robot should show: *what is known*, *supporting source*, *what is not verified*, *risk/compatibility warning*, and *next practical action*. Reserve red flags for actual electrical/hardware hazards, not ordinary unknowns.
 
