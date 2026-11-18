@@ -17,9 +17,11 @@ The existing AGENTS.md A/B/C code ownership remains authoritative unless the **l
 | K / existing A | Knowledge retrieval & assistant reasoning | `src/labview_ai/knowledge/**`, `src/labview_ai/robot/**`, `tests/robot/**`, `tests/knowledge/**` | Lead reviews any changes to existing robot catalog; no other agent edits these |
 | L / existing B | LabVIEW/NI bridge and verified VI generation | `src/labview_ai/bridge/**`, `native_labview/**`, `tests/bridge/**` | NI M0 proof and lead; no claims of native generation before Windows evidence |
 | U / existing C | Desktop UX, Qt and offline UI tests | `src/labview_ai/ui/**`, `tests/ui/**` | Lead; never perform physical robot operations |
-| M | Mechanical, CAD constraints and geometry | `engineering/mechanical/**`, `tests/mechanical/**`, `docs/mechanical/**` | Mechanical domain reviewer for actual mount/loads; Lead owns shared layout schema |
-| E | Electrical/connector reasoning and safety checks | `engineering/electrical/**`, `tests/electrical/**`, `docs/electrical/**` | Electrical reviewer on pin maps/rated values; no hardware connection |
-| N | Control, navigation, vision, simulation guidance | `engineering/navigation/**`, `tests/navigation/**`, `docs/navigation/**` | Robotics domain reviewer; ROS runtime independent of LabVIEW native bridge |
+| M | Mechanical, CAD constraints and geometry | `src/labview_ai/engineering/mechanical/**`, `tests/mechanical/**`, `docs/mechanical/**` | Mechanical domain reviewer for actual mount/loads; Lead owns shared layout schema |
+| E | Electrical/connector reasoning and safety checks | `src/labview_ai/engineering/electrical/**`, `tests/electrical/**`, `docs/electrical/**` | Electrical reviewer on pin maps/rated values; no hardware connection |
+| N | Control, navigation, vision, simulation guidance | `src/labview_ai/engineering/navigation/**`, `tests/navigation/**`, `docs/navigation/**` | Robotics domain reviewer; ROS runtime independent of LabVIEW native bridge |
+
+**Lead creates the common `src/labview_ai/engineering/__init__.py` package before agents start; specialist agents own only their domain subpackages.**
 
 **Integrator-only:** `AGENTS.md`, `pyproject.toml`, `schemas/**`, `docs/agents/**`, `docs/design/**`, `README.md`, `.github/**`, shared contract modules, `design/robot/layout_concept.v1.json`. Agents request changes via issues/PR notes; Lead makes cross-cutting changes. Shared functions must use contracts that do not import ROS/NI/Qt in the lightweight backend.
 
