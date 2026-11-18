@@ -7,9 +7,11 @@ from __future__ import annotations
 
 import json
 import re
+from datetime import date
 from importlib.resources import files
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
 MAX_CATALOG_BYTES = 256 * 1024
 SUPPORTED_STATES = frozenset({
@@ -40,7 +42,6 @@ def validate_catalog(doc: Any) -> dict[str, Any]:
     if not _nonempty(doc.get("project"), 200):
         raise CatalogError("Project name required")
     try:
-        from datetime import date
         date.fromisoformat(doc["snapshot_date"])
     except (KeyError, TypeError, ValueError) as exc:
         raise CatalogError("Invalid snapshot_date") from exc
@@ -67,10 +68,12 @@ def validate_catalog(doc: Any) -> dict[str, Any]:
         url = src.get("url")
         if not isinstance(url, str) or not url.startswith("https://") or len(url) > 2048:
             raise CatalogError(f"Source {identifier} must have a bounded HTTPS link")
-        from urllib.parse import urlsplit
-        host = urlsplit(url)
-        if not host.hostname or host.username or host.password:
-            raise CatalogError(f"Invalid source URL: {identifier}")
+        try:
+            host = urlsplit(url)
+            if not host.hostname or host.username or host.password:
+                raise ValueError("missing host or embedded credentials")
+        except ValueError as exc:
+            raise CatalogError(f"Invalid source URL: {identifier}") from exc
         if not _nonempty(src.get("title"), 200) or not _nonempty(src.get("kind"), 60):
             raise CatalogError(f"Source title/kind missing: {identifier}")
 
