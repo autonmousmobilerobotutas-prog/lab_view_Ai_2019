@@ -38,7 +38,7 @@ python -m labview_ai.robot ask "How do I connect MD2 power?"
 python -m labview_ai.robot ask "What is the status of my robot?"
 ```
 
-**These commands are offline lookups, not an autonomous AI model.** The `ask` command provides deterministic, evidence-grounded status and next actions. It does **not** connect to your robot, generate native VIs, control hardware or read new Drive files.
+**In the PySide6 desktop:** click **Robot kit** for a read-only component overview or type a hardware question and click **Ask robot**. The normal **Plan** button remains the LabVIEW VI-planning flow.\n\n**These commands and UI controls are offline lookups, not an autonomous AI model.** The `ask` command provides deterministic, evidence-grounded status and next actions. It does **not** connect to your robot, generate native VIs, control hardware or read new Drive files.
 
 ## Evidence policy
 
@@ -72,4 +72,4 @@ The project is evolving toward **one assistant** that can route a question acros
 5. Webcam/vision and ball-detection workflows.
 6. Academic project logbook, report, presentation and release evidence.
 
-The read-only inventory and query CLI are **implemented in this upgrade branch**; the wider conversational UI/router, evidence database, wiring validator, full ROS stack and actual NI hardware integrations are **future** milestones.
+The read-only inventory, query CLI and desktop Robot kit / Ask robot controls are **implemented in this upgrade branch**; the wider conversational UI/router, evidence database, wiring validator, full ROS stack and actual NI hardware integrations are **future** milestones.
