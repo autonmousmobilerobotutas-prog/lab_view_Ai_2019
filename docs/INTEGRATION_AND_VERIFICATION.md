@@ -1,15 +1,15 @@
 # Integration and verification plan — Agents A, B and C
 
-**Status:** Plan only; no integrated build is claimed.
-**GitHub:** PR #1 AI/Core, PR #2 Bridge, PR #3 UI are all open at the time of review.
+**Status:** Originally a plan; updated with the 2026-11-18 **upgrade branch** integration change (tests not executed here).
+**GitHub:** PRs #1–#4 were merged into `main` on 2026-11-17. The upgrade branch supplies `labview_ai.core.create_planner()` and `labview_ai.bridge.create_builder()` factories required by `ui.ports.load_ports()`. Native VI generation remains blocked and default backend is explicitly mock.
 
-## Verified integration blocker
+## Historical integration blocker — addressed in upgrade branch
 
 Agent C src/labview_ai/ui/ports.py searches for factory functions:
 - labview_ai.core.create_planner()
 - labview_ai.bridge.create_builder()
 
-Agent A's core package and Agent B's bridge package export classes but not these factory functions. Simply merging all three PRs therefore may leave the UI on its internal OfflineTemplatePlanner and MockOnlyDemoBuilder demo fallbacks.
+The merged main code lacked these factories before the upgrade. In the upgrade branch, they now return `OfflinePlanner` and `BridgeBuilder(backend='mock')` using an OS user-data workspace. New integration tests assert these types, approval and mock-only status; they still require test execution on a configured machine.
 
 ## Lead-owned integration work
 
