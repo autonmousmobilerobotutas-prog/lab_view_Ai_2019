@@ -9,6 +9,14 @@ For VI work specifically, natural language becomes a validated declarative VI sp
 
 See [full-stack architecture](docs/FULL_STACK_ROBOT_ASSISTANT.md), [hardware evidence baseline](docs/ROBOT_HARDWARE_BASELINE.md), [upgrade delivery roadmap](docs/ROBOT_ASSISTANT_UPGRADE_ROADMAP.md), and [robot inventory guide](knowledge/robot/README.md). Existing three code-agent path ownership remains in force; robot-specific additions require lead review.
 
+## Full-robot agent design and knowledge context
+
+Before any agent implements the next phase, read [full-robot design start](docs/design/START_HERE.md), [proactive UX policy](docs/design/ASSISTANT_BEHAVIOR_AND_UX.md), [motor mounting and placement](docs/design/PHYSICAL_CAD_AND_PLACEMENT.md), [power + driver pin ownership](docs/design/ELECTRICAL_POWER_AND_IO.md), [navigation and camera](docs/design/ROBOTICS_CONTROL_AND_PERCEPTION.md), [knowledge provenance](docs/design/KNOWLEDGE_AND_EVIDENCE_PIPELINE.md), [test matrix](docs/design/TEST_MATRIX.md), and [agent lane plan](docs/agents/FULL_STACK_IMPLEMENTATION_AGENTS.md).
+
+**Scope directive:** the goal is one assistant for **every documented kit component and the full robot lifecycle**, with proactive cross-domain explanations: placement, motor mount/braces, electrical compatibility, LabVIEW, ROS 2, vision, lift/gripper, calibration, testing and academic records. Ask for actual measured geometry/board revision before recommending physical fabrication, specific power wiring or deployment. The historical 424-file review is not a validated dataset or proof the physical parts exist.
+
+The full-stack agent plan describes **future specialist lanes**. It does **not** supersede the existing exclusive A/B/C code ownership automatically. Only the integrator may approve changes to path ownership and shared contracts in a reviewed PR. Three students remain the human team; the number of software-agent lanes is independent.
+
 ## HARD RULES
 1. NEVER claim that a mock JSON result or schematic is an executable .vi.
 2. NEVER auto-run, deploy, energize motors, flash FPGA or change myRIO firmware.

@@ -7,6 +7,18 @@ Local-first companion for planning, reviewing and eventually building native Lab
 
 > Independent student project, not affiliated with NI, Nigel AI or Studica. Do not auto-run, deploy, energize motors or modify original VIs. An approved MOCK_ONLY JSON report is **not** a native LabVIEW .vi.
 
+## Complete kit + proactive agent design (November 18, 2026)
+
+**Agent-ready mechanical/electrical/robotics/UX blueprint:** [START HERE — full robot design](docs/design/START_HERE.md).
+
+This design covers **the entire current robot and kit** rather than only AI VI generation: four motor brackets/bracing and wheel orientation, frame/gantry/lift, battery / myRIO / MD2 / navX / camera physical placement, encoder/I/O mapping, power and safe stop, ROS 2 navigation and simulation, ball detection, gripper sequencing, source-grounded troubleshooting, report/logbook, and local knowledge retrieval.
+
+Key references: [CAD and mounting/placement](docs/design/PHYSICAL_CAD_AND_PLACEMENT.md) · [power, motor drivers and pins](docs/design/ELECTRICAL_POWER_AND_IO.md) · [navigation/vision/manipulation](docs/design/ROBOTICS_CONTROL_AND_PERCEPTION.md) · [proactive answer behavior](docs/design/ASSISTANT_BEHAVIOR_AND_UX.md) · [knowledge ingestion](docs/design/KNOWLEDGE_AND_EVIDENCE_PIPELINE.md) · [test matrix](docs/design/TEST_MATRIX.md) · [agent handoff](docs/agents/FULL_STACK_IMPLEMENTATION_AGENTS.md) · [GitHub issue board](docs/agents/FULL_ROBOT_ISSUE_BOARD.md).
+
+**Machine-readable preliminary layout:** [design/robot/layout_concept.v1.json](design/robot/layout_concept.v1.json), constrained by [JSON schema](schemas/robot-layout-concept.v1.schema.json) and [design tests](tests/design/test_robot_layout_concept.py). **Not approved CAD or a real electrical schematic.** All numerical fit, board quantities, wheel axes and mechanical loads must be confirmed physically.
+
+**Dependency:** This documentation branch is based on the unmerged full-stack implementation upgrade branch / PR #6; it must be integrated in that order. Described assistant capabilities are **planned** unless separately implemented/tested. Current hardware control and native VI generation are not verified.
+
 ## Expanded project: a complete autonomous-robot engineering assistant
 
 The project is **not limited to LabVIEW VI creation**. It supports the *entire* team's autonomous pick-and-carry robotics workflow: Studica kit inventory, NI myRIO, four geared motors, MD2/VNH5019 drivers, sensors/navX, camera, chassis/CAD, lift/gripper, ROS 2/SLAM planning, simulation, tests, report, presentation and logbook. Its documentation distinguishes **physically observed**, **team reported**, **proposed** and **verified by tests**.

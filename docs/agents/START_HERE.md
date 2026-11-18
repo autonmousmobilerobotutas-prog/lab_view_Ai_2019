@@ -2,6 +2,12 @@
 
 **Purpose:** Coordinate three development agents efficiently, starting on Omarchy, with Windows-native LabVIEW work gated separately.
 
+## Full-stack robot assistance design handoff (new scope)
+
+The original three-agent plan below focused on the LabVIEW Copilot MVP. **For all kit/component assistance**, now also read [whole-robot design](../design/START_HERE.md), [physical placement](../design/PHYSICAL_CAD_AND_PLACEMENT.md), [electrical and I/O](../design/ELECTRICAL_POWER_AND_IO.md), [proactive UX](../design/ASSISTANT_BEHAVIOR_AND_UX.md), [test matrix](../design/TEST_MATRIX.md), and [full-stack agent execution/ownership plan](FULL_STACK_IMPLEMENTATION_AGENTS.md).
+
+**Do not run old "three agents start from main" commands unchanged** for the new feature: the full-stack implementation branch/PR #6 was still open when this design was prepared. First integrate the reviewed base, freeze a common SHA, and assign new specialist-owned paths. The future mechanical/electrical/navigation agent lanes are *proposed*, not silently active.
+
 ## First: classify your local directory
 The user's existing directory is:
 
