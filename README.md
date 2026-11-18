@@ -11,7 +11,7 @@ Local-first companion for planning, reviewing and eventually building native Lab
 
 The project is **not limited to LabVIEW VI creation**. It supports the *entire* team's autonomous pick-and-carry robotics workflow: Studica kit inventory, NI myRIO, four geared motors, MD2/VNH5019 drivers, sensors/navX, camera, chassis/CAD, lift/gripper, ROS 2/SLAM planning, simulation, tests, report, presentation and logbook. Its documentation distinguishes **physically observed**, **team reported**, **proposed** and **verified by tests**.
 
-**Implemented in the upgrade branch:** packaged 19-record evidence-aware kit inventory, read-only catalog API, offline `ask`/search/status CLI, and real `OfflinePlanner` + safe `BridgeBuilder` factory integration with the existing UI (explicitly MOCK_ONLY). These changes have not been proven on real myRIO or a native LabVIEW 2019 host.
+**Implemented in the upgrade branch:** packaged 19-record evidence-aware kit inventory, read-only catalog API, offline `ask`/search/status CLI, **desktop Robot kit viewer and a separate `Ask robot` chat action**, and real `OfflinePlanner` + safe `BridgeBuilder` factory integration with the existing UI (explicitly MOCK_ONLY). These changes have not been proven on real myRIO or a native LabVIEW 2019 host.
 
 ```bash
 python -m pip install -e ".[ui,dev]"
@@ -24,7 +24,7 @@ python -m pytest -q tests/robot tests/test_integrated_factories.py
 
 Read the [full-stack robot assistant architecture](docs/FULL_STACK_ROBOT_ASSISTANT.md), [physical / Drive evidence baseline](docs/ROBOT_HARDWARE_BASELINE.md), [upgrade roadmap](docs/ROBOT_ASSISTANT_UPGRADE_ROADMAP.md), and [kit inventory guide](knowledge/robot/README.md). The existing [LabVIEW example dataset research](knowledge/datasets/myrio_labview/README.md) is one part of this wider knowledge system.
 
-**Roadmap boundary:** whole-robot conversational UI, electrical pinout checker, CAD analysis, connected Drive syncing, ROS 2 navigation and hardware diagnostics are designed but **not yet implemented**. The available CLI is an offline deterministic reference helper, not a general-purpose autonomous agent.
+**Roadmap boundary:** general LLM-powered multi-domain chat/router, electrical pinout checker, CAD analysis, connected Drive syncing, ROS 2 navigation and hardware diagnostics are designed but **not yet implemented**. The available CLI is an offline deterministic reference helper, not a general-purpose autonomous agent.
 
 ## Quick start — any new computer
 
@@ -86,7 +86,7 @@ python -m labview_ai.ui --skip-probe
 
 Linux headless smoke tests may need `QT_QPA_PLATFORM=offscreen`. The startup UI is a development build: planning the approved Add fixture and producing an approved **MOCK_ONLY** job report is not native VI creation.
 
-## Intended architecture
+## LabVIEW VI subproject architecture (one module of the robot assistant)
 
 ~~~mermaid
 flowchart TD
