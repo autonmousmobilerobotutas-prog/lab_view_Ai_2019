@@ -33,6 +33,7 @@ ROLE_PREFIX = {
     "planner": "[Planner]",
     "builder": "[Builder]",
     "system": "[System]",
+    "robot": "[Robot assistant]",
 }
 
 
@@ -40,6 +41,7 @@ class ChatPanel(QWidget):
     """Prompt input, transcript and plan review."""
 
     planRequested = Signal()
+    robotQuestionRequested = Signal()
     approveRequested = Signal()
     reviseRequested = Signal()
 
@@ -84,12 +86,19 @@ class ChatPanel(QWidget):
         )
         self.plan_button.setDefault(False)
 
+        self.ask_robot_button = QPushButton("Ask robot", self)
+        self.ask_robot_button.setAccessibleName("Ask robot knowledge question")
+        self.ask_robot_button.setAccessibleDescription(
+            "Read-only question answering from local kit metadata; never runs LabVIEW or motors."
+        )
+
         self.clear_button = QPushButton("Clear transcript", self)
         self.clear_button.setAccessibleName("Clear transcript button")
 
         prompt_row = QHBoxLayout()
         prompt_row.addWidget(self.prompt_edit, stretch=1)
         prompt_row.addWidget(self.plan_button)
+        prompt_row.addWidget(self.ask_robot_button)
         prompt_row.addWidget(self.clear_button)
 
         # --- plan review ------------------------------------------------------
@@ -178,6 +187,7 @@ class ChatPanel(QWidget):
         self.addAction(self._approve_action)
 
         self.plan_button.clicked.connect(self.planRequested.emit)
+        self.ask_robot_button.clicked.connect(self.robotQuestionRequested.emit)
         self.clear_button.clicked.connect(self._clear_transcript)
         self.approve_button.clicked.connect(self._emit_approve)
         self.reviewed_checkbox.toggled.connect(self._refresh_approval)
@@ -214,6 +224,7 @@ class ChatPanel(QWidget):
         """Disable all plan/build controls while a port call is in flight."""
         self._busy = busy
         self.plan_button.setEnabled(not busy)
+        self.ask_robot_button.setEnabled(not busy)
         self.prompt_edit.setEnabled(not busy)
         self._refresh_approval()
 
