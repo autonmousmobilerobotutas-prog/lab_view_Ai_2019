@@ -104,6 +104,7 @@ The native builder is **not** unlocked merely by installing LabVIEW on Windows. 
 - [Agent rules and ownership](AGENTS.md) and [three-agent instructions](docs/agents/START_HERE.md)
 - [Architecture](docs/ARCHITECTURE.md), [requirements](docs/REQUIREMENTS.md), [VI specification](docs/VI_SPECIFICATION.md), [bridge protocol](docs/INTEGRATION_PROTOCOL.md)
 - [Security and privacy](docs/SECURITY_AND_PRIVACY.md), [tests](docs/TEST_STRATEGY.md), [roadmap](docs/ROADMAP.md)
+- [LabVIEW 2019 / myRIO dataset source inventory](knowledge/datasets/myrio_labview/README.md) — researched sources and license/ingestion checklist (not downloaded training data)
 - [Windows LabVIEW preflight](docs/SETUP_AND_COMPATIBILITY.md), [references](docs/REFERENCES.md)
 
 Canonical spec: [schema](schemas/vi-spec.v1.schema.json) and [non-executable Add example](examples/add-two-numbers.v1.json).
