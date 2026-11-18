@@ -8,6 +8,10 @@ This folder documents the **full physical robot**, not just LabVIEW AI example t
 **Delivery plan:** [`docs/ROBOT_ASSISTANT_UPGRADE_ROADMAP.md`](../../docs/ROBOT_ASSISTANT_UPGRADE_ROADMAP.md)  
 **LabVIEW example research:** [`knowledge/datasets/myrio_labview`](../datasets/myrio_labview/README.md)
 
+## Full robot development design
+
+Use [complete kit assistance design](../../docs/design/START_HERE.md), [physical CAD/motor-bracket/placement](../../docs/design/PHYSICAL_CAD_AND_PLACEMENT.md), [MD2/power/I/O engineering](../../docs/design/ELECTRICAL_POWER_AND_IO.md), and [proactive assistant behavior](../../docs/design/ASSISTANT_BEHAVIOR_AND_UX.md). These files instruct future agents how to proactively explain **where, why and how** each kit component should be placed, wired, programmed, tested and documented, without pretending provisional assumptions are measured hardware facts.
+
 ## Why this matters
 
 The assistant needs a **source of truth** for the robot: myRIO, MD2 hardware, motors and wheels, encoders, navX, range sensors, camera, upright/lift, gripper, wiring, toolkits, CAD, ROS/navigation and actual team testing. An LLM should never infer a board pin or claim working autonomy from a folder name or an old reference VI.
