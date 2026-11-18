@@ -4,6 +4,10 @@
 **Updated:** 2026-11-18.
 **Target:** Useful free local robot assistant with actual kit knowledge, planning, diagnostics and documentation support. Runtime hardware and native VI generation remain gated by human validation.
 
+## New detailed design package
+
+The follow-on [full robot and kit agent design package](design/START_HERE.md) provides a measured-first physical layout, Studica motor bracket candidate CAD references, electronic power/pin policies, robotics navigation/perception architecture, proactive assistant answer examples, grounded knowledge pipeline, machine-readable tentative layout and agent-specific implementation prompts with acceptance tests. This is a **design deliverable**, not an assertion that all full-stack functions are implemented.
+
 ## What has been implemented in this upgrade branch
 
 - Added a versioned, evidence-linked **whole-robot kit inventory** in `src/labview_ai/robot/kit_inventory.json`.
