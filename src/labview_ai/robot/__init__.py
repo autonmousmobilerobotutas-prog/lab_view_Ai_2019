@@ -1,4 +1,5 @@
 """Whole-robot assistant inventory and evidence-aware offline lookup."""
+from .assistant import GroundedAnswer, answer_question
 from .catalog import (
     CatalogError,
     component_gaps,
@@ -10,6 +11,8 @@ from .catalog import (
 
 __all__ = [
     "CatalogError",
+    "GroundedAnswer",
+    "answer_question",
     "component_gaps",
     "find_components",
     "load_catalog",
