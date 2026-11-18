@@ -44,3 +44,7 @@ Every indexed record needs source URL, copyright/license, version, extraction da
 ## Model evaluation
 
 Test Ollama local coding-model candidates (e.g. Qwen2.5-Coder sizes appropriate to PC) on correct schema JSON, LabVIEW-specific nodes, invalid API hallucinations, latency/RAM and offline behavior. Keep evaluation fixtures distinct from optional fine-tuning data. No third-party manuals or VI binaries are shipped in this repo.
+
+## Research inventory: LabVIEW 2019 and myRIO example sources
+
+See [LabVIEW/myRIO dataset source inventory](../knowledge/datasets/myrio_labview/README.md) for the curated GitHub repositories, official NI examples, Drive reference pointers, source-license distinctions, proposed dataset metadata and collection/validation gates. This **does not** mean those linked VIs have been downloaded, verified, or approved for training. Keep repository source records separate from a licensed local training corpus.
