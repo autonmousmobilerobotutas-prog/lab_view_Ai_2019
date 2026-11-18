@@ -12,7 +12,7 @@
 - **Fixed factory integration**: `labview_ai.core.create_planner()` and `labview_ai.bridge.create_builder()` are now discoverable by the existing UI's `load_ports()`.
 - Integrated builder factory explicitly defaults to `backend="mock"` in a private OS application-data workspace. **No native LabVIEW VI exists from this upgrade.**
 - Added an integration test to distinguish the *real* planner/bridge objects from the UI's demonstration fallback ports.
-- Added architecture, hardware baseline, and roadmap docs sourced from existing Drive reviews and official NI/Studica/ROS resources.
+- Added a read-only desktop **Robot kit** dialog and independent **Ask robot** action in the UI, without opening a build or executing hardware commands.\n- Added architecture, hardware baseline, and roadmap docs sourced from existing Drive reviews and official NI/Studica/ROS resources.
 
 **Evidence limitation:** The commits and source readback establish that files were pushed. Python test pass/fail results should be reported **only after executing the tests on an environment with the dependencies installed**; repository text alone does not prove runtime success.
 
