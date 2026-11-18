@@ -130,3 +130,18 @@ __all__ = [
     "validate_job_id",
     "validate_spec",
 ]
+
+def create_builder() -> BridgeBuilder:
+    """Wire the integrated UI to the real, explicitly MOCK_ONLY BridgeBuilder.
+
+    Native backend activation is intentionally not automatic: a reviewed Windows
+    LabVIEW 2019 M0 proof, an implemented native runner, and a separate feature
+    release are required. User data stays in the OS application data directory.
+    """
+    from platformdirs import user_data_path
+
+    workspace = user_data_path("LabVIEWAICopilot2019", appauthor=False) / "jobs"
+    return BridgeBuilder(workspace, backend="mock")
+
+
+__all__.append("create_builder")
