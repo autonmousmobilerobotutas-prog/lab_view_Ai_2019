@@ -143,6 +143,8 @@ class MainWindow(QMainWindow):
 
         self.refresh_button = QPushButton("Refresh status", top)
         self.refresh_button.setAccessibleName("Refresh status button")
+        self.robot_kit_button = QPushButton("Robot kit", top)
+        self.robot_kit_button.setAccessibleName("Robot kit inventory button")
         self.settings_button = QPushButton("Settings", top)
         self.settings_button.setAccessibleName("Settings button")
 
@@ -152,6 +154,7 @@ class MainWindow(QMainWindow):
         row_a.addWidget(target_label)
         row_a.addWidget(self.target_combo)
         row_a.addWidget(self.refresh_button)
+        row_a.addWidget(self.robot_kit_button)
         row_a.addWidget(self.settings_button)
 
         row_b = QHBoxLayout()
@@ -218,6 +221,19 @@ class MainWindow(QMainWindow):
         self.build_panel.cancel_button.clicked.connect(self.cancel_active_job)
         self.refresh_button.clicked.connect(self.refresh_status)
         self.settings_button.clicked.connect(self.open_settings)
+        self.robot_kit_button.clicked.connect(self.open_robot_kit)
+
+    def open_robot_kit(self) -> None:
+        """Open a separate read-only kit catalog without starting any hardware job."""
+        from labview_ai.ui.robot_kit_dialog import RobotKitDialog
+
+        existing = getattr(self, "_robot_kit_dialog", None)
+        if existing is not None and existing.isVisible():
+            existing.raise_()
+            existing.activateWindow()
+            return
+        self._robot_kit_dialog = RobotKitDialog(self)
+        self._robot_kit_dialog.show()
 
     def _apply_capability(self) -> None:
         self.labview_label.setText(self._capability.summary)
