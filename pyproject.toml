@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "labview-ai-copilot-2019"
 version = "0.1.0"
-description = "Local-first LabVIEW 2019 AI programming assistant (design/development scaffold)"
+description = "Local-first autonomous robot project assistant with LabVIEW 2019 mock-only VI planning"
 readme = "README.md"
 requires-python = ">=3.11,<3.15"
 dependencies = [
@@ -32,3 +32,6 @@ exclude = [".venv", ".git", "workspace", "data"]
 
 [tool.ruff.lint]
 select = ["E4", "E7", "E9", "F", "I"]
+
+[tool.setuptools.package-data]
+"labview_ai.robot" = ["kit_inventory.json"]

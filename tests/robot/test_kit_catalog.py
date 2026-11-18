@@ -1,0 +1,75 @@
+"""Evidence-aware inventory tests; no LabVIEW, ROS, model or network required."""
+from __future__ import annotations
+
+import copy
+import json
+
+import pytest
+
+from labview_ai.robot import (
+    CatalogError,
+    component_gaps,
+    find_components,
+    load_catalog,
+    status_summary,
+    validate_catalog,
+)
+
+
+def test_default_inventory_loads_and_tracks_the_real_robot() -> None:
+    data = load_catalog()
+    assert data["schema_version"] == "robot-kit-inventory/v1"
+    assert len(data["components"]) >= 15
+    assert len(data["sources"]) >= 8
+    assert len(data["subsystems"]) >= 7
+    wheels = find_components(data, "omni")
+    assert len(wheels) == 1
+    assert wheels[0]["count"] == 4
+    assert wheels[0]["test_status"] == "unverified"
+
+
+def test_future_hardware_is_not_present_or_verified() -> None:
+    data = load_catalog()
+    pi = find_components(data, "raspberry pi")
+    assert len(pi) == 1
+    assert pi[0]["state"] == "proposed"
+    assert pi[0]["count"] is None
+    assert not any(c["test_status"] == "passed" for c in data["components"])
+    summary = status_summary(data)
+    assert summary["hardware_tests_claimed_passed"] == 0
+    assert summary["component_records"] == len(data["components"])
+    assert len(component_gaps(data)) == len(data["components"])
+
+
+@pytest.mark.parametrize("change", [
+    lambda doc: doc["components"][1].update(id=doc["components"][0]["id"]),
+    lambda doc: doc["components"][0].update(evidence=["MISSING"]),
+    lambda doc: doc["components"][0].update(test_status="passed"),
+    lambda doc: doc["components"][0].update(state="hardware_certified"),
+    lambda doc: doc["components"][0].update(count=-1),
+    lambda doc: doc["sources"][1].update(id=doc["sources"][0]["id"]),
+    lambda doc: doc["subsystems"][1].update(id=doc["subsystems"][0]["id"]),
+])
+def test_invalid_or_misleading_inventory_is_rejected(change) -> None:
+    doc = copy.deepcopy(load_catalog())
+    change(doc)
+    with pytest.raises(CatalogError):
+        validate_catalog(doc)
+
+
+def test_loading_custom_untrusted_json_is_bounded_and_validated(tmp_path) -> None:
+    path = tmp_path / "kit.json"
+    path.write_text(json.dumps(load_catalog()), encoding="utf-8")
+    assert load_catalog(path)["schema_version"] == "robot-kit-inventory/v1"
+    path.write_bytes(b"{" + b"x" * (256 * 1024))
+    with pytest.raises(CatalogError):
+        load_catalog(path)
+
+
+def test_search_validation() -> None:
+    data = load_catalog()
+    with pytest.raises(ValueError):
+        find_components(data, "")
+    with pytest.raises(ValueError):
+        find_components(data, "motor", limit=0)
+    assert find_components(data, "unobtainium") == []

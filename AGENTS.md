@@ -3,7 +3,11 @@
 **READ THIS FIRST** in every coding-agent session. Then read README.md, docs/agents/START_HERE.md, docs/ARCHITECTURE.md, docs/VI_SPECIFICATION.md, docs/INTEGRATION_PROTOCOL.md, docs/SECURITY_AND_PRIVACY.md.
 
 ## Mission
-Develop a local-first, free-to-run (besides an existing licensed LabVIEW installation) Nigel-style assistant. Natural language is converted to validated declarative VI specs; a native LabVIEW 2019 process generates actual editable VIs. On Omarchy/Linux, implement and test the cross-platform Python components and *mock-only bridge*. Native LabVIEW 2019 VI generation needs a properly configured Windows workstation and M0 proof.
+Build a local-first, free-to-run **full-stack Autonomous Robot Project Assistant** for the team's Studica/myRIO pick-and-carry robot. The LabVIEW VI copilot is one subsystem alongside physical component inventory, electrical safety, mechanical/CAD, ROS/navigation, vision/manipulation, diagnostics, test evidence and academic deliverables. **Current implemented addition:** read-only evidence-aware robot catalog and deterministic query helper; it is NOT an autonomous agent or hardware controller.
+
+For VI work specifically, natural language becomes a validated declarative VI spec; native editable VIs remain an *unverified future* LabVIEW 2019 Windows M0 milestone. On Linux, only offline planning/UI and MOCK_ONLY bridge are permitted. Never allow an untrusted model, retrieved manual or dataset entry to authorize physical actions.
+
+See [full-stack architecture](docs/FULL_STACK_ROBOT_ASSISTANT.md), [hardware evidence baseline](docs/ROBOT_HARDWARE_BASELINE.md), [upgrade delivery roadmap](docs/ROBOT_ASSISTANT_UPGRADE_ROADMAP.md), and [robot inventory guide](knowledge/robot/README.md). Existing three code-agent path ownership remains in force; robot-specific additions require lead review.
 
 ## HARD RULES
 1. NEVER claim that a mock JSON result or schematic is an executable .vi.

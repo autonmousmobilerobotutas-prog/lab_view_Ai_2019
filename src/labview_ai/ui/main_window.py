@@ -143,6 +143,8 @@ class MainWindow(QMainWindow):
 
         self.refresh_button = QPushButton("Refresh status", top)
         self.refresh_button.setAccessibleName("Refresh status button")
+        self.robot_kit_button = QPushButton("Robot kit", top)
+        self.robot_kit_button.setAccessibleName("Robot kit inventory button")
         self.settings_button = QPushButton("Settings", top)
         self.settings_button.setAccessibleName("Settings button")
 
@@ -152,6 +154,7 @@ class MainWindow(QMainWindow):
         row_a.addWidget(target_label)
         row_a.addWidget(self.target_combo)
         row_a.addWidget(self.refresh_button)
+        row_a.addWidget(self.robot_kit_button)
         row_a.addWidget(self.settings_button)
 
         row_b = QHBoxLayout()
@@ -213,11 +216,25 @@ class MainWindow(QMainWindow):
         self.project_panel.targetSelected.connect(self._on_target_selected)
         self.target_combo.currentIndexChanged.connect(self._on_combo_target_changed)
         self.chat_panel.planRequested.connect(self.start_plan)
+        self.chat_panel.robotQuestionRequested.connect(self.start_robot_question)
         self.chat_panel.approveRequested.connect(self.start_build)
         self.chat_panel.reviseRequested.connect(self._on_revise)
         self.build_panel.cancel_button.clicked.connect(self.cancel_active_job)
         self.refresh_button.clicked.connect(self.refresh_status)
         self.settings_button.clicked.connect(self.open_settings)
+        self.robot_kit_button.clicked.connect(self.open_robot_kit)
+
+    def open_robot_kit(self) -> None:
+        """Open a separate read-only kit catalog without starting any hardware job."""
+        from labview_ai.ui.robot_kit_dialog import RobotKitDialog
+
+        existing = getattr(self, "_robot_kit_dialog", None)
+        if existing is not None and existing.isVisible():
+            existing.raise_()
+            existing.activateWindow()
+            return
+        self._robot_kit_dialog = RobotKitDialog(self)
+        self._robot_kit_dialog.show()
 
     def _apply_capability(self) -> None:
         self.labview_label.setText(self._capability.summary)
@@ -291,10 +308,64 @@ class MainWindow(QMainWindow):
         self.refresh_button.setEnabled(True)
         self.ollama_label.setText("Ollama: probe cancelled")
 
+    # -------------------------------------------------- robot knowledge ---
+    def start_robot_question(self) -> None:
+        """Grounded read-only robot answer; bypasses the VI builder entirely."""
+        if any(kind in self._jobs for kind in ("robot", "plan", "build")):
+            return
+        question = self.chat_panel.prompt_text().strip()
+        if not question:
+            self.chat_panel.append_message(
+                "system", "Nothing to answer: enter a robot component or project question."
+            )
+            self.chat_panel.focus_prompt()
+            return
+        self.chat_panel.append_message("you", question)
+        self.chat_panel.clear_prompt()
+        # A new question must not reuse a previous VI's approval or candidate graph.
+        self.chat_panel.clear_plan()
+        self.build_panel.set_plan_status(None)
+        self.build_panel.set_approval(False)
+        self.chat_panel.set_busy(True)
+        self.statusBar().showMessage("Looking up local robot knowledge...")
+        from labview_ai.robot import answer_question
+
+        job = FunctionJob(lambda: answer_question(question), label="Robot knowledge")
+        job.signals.succeeded.connect(self._on_robot_answer)
+        job.signals.failed.connect(self._on_robot_question_failed)
+        job.signals.cancelled.connect(self._on_robot_question_cancelled)
+        self._jobs["robot"] = job
+        self._pool.start(job)
+
+    def _on_robot_answer(self, result: object) -> None:
+        from labview_ai.robot import GroundedAnswer
+
+        self._finish_job("robot")
+        if not isinstance(result, GroundedAnswer):
+            self.chat_panel.append_message("system", "Robot lookup returned an invalid result.")
+            return
+        self.chat_panel.append_message("robot", f"[{result.intent}] {result.answer}")
+        for action in result.next_actions[:5]:
+            self.chat_panel.append_message("robot", f"Next check: {action}")
+        for note in result.caveats[:3]:
+            self.chat_panel.append_message("system", f"Evidence limit: {note}")
+        for url in result.sources[:5]:
+            self.chat_panel.append_message("system", f"Reference: {url}")
+        self.statusBar().showMessage("Read-only robot knowledge; no VI or hardware action.")
+
+    def _on_robot_question_failed(self, summary: str, details: str) -> None:
+        self._finish_job("robot")
+        self.build_panel.set_error(summary, details)
+        self.chat_panel.append_message("system", f"Robot lookup failed: {summary}")
+
+    def _on_robot_question_cancelled(self) -> None:
+        self._finish_job("robot")
+        self.chat_panel.append_message("system", "Robot lookup cancelled; no hardware action.")
+
     # ------------------------------------------------------------- planning ---
     def start_plan(self) -> None:
         """Send the prompt to the injected planner. Never calls the builder."""
-        if "plan" in self._jobs or "build" in self._jobs:
+        if "plan" in self._jobs or "build" in self._jobs or "robot" in self._jobs:
             return
         prompt = self.chat_panel.prompt_text().strip()
         if not prompt:
@@ -385,7 +456,7 @@ class MainWindow(QMainWindow):
     # --------------------------------------------------------------- build ---
     def start_build(self) -> None:
         """Call the builder for an explicitly approved, valid plan only."""
-        if "plan" in self._jobs or "build" in self._jobs:
+        if "plan" in self._jobs or "build" in self._jobs or "robot" in self._jobs:
             return
         plan = self.chat_panel.current_plan()
         # Fail closed: re-check every precondition instead of trusting the button.

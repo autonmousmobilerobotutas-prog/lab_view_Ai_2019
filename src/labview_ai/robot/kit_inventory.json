@@ -1,0 +1,419 @@
+{
+  "schema_version": "robot-kit-inventory/v1",
+  "snapshot_date": "2026-11-18",
+  "project": "Autonomous Mobile Robot — fully autonomous pick-and-carry",
+  "description": "Historical and user-reported component snapshot; not verified operational hardware inventory.",
+  "evidence_policy": {
+    "observed_photo": "Visible in November 4, 2026 photos/video; no operational proof",
+    "user_reported": "Mentioned by team; physical revision, installation and function not independently checked",
+    "proposed": "Architecture option, not confirmed acquired",
+    "target_stack": "Requested version/architecture, not confirmed installed",
+    "reference_located": "Located older reference material; not confirmed usable on current kit"
+  },
+  "sources": [
+    {
+      "id": "DR-TECH",
+      "title": "Studica technical breakdown (historical 424-file review)",
+      "url": "https://drive.google.com/file/d/1U1zs-f3W0T72aL3iSKRpfJEEKgJJMMYK/view",
+      "kind": "drive_analysis"
+    },
+    {
+      "id": "DR-REGISTER",
+      "title": "Studica 424-file evidence review register",
+      "url": "https://drive.google.com/file/d/1Rfj4lKvgC5a3s4iZkeReMLHFeLirXFkj/view",
+      "kind": "drive_analysis"
+    },
+    {
+      "id": "DR-CHECKPOINT",
+      "title": "2026-11-04 physical build checkpoint",
+      "url": "https://docs.google.com/document/d/1O66LeV6Bhctu7GrHO441BVkYBLHAujx0-TFdT_HHoBE/edit",
+      "kind": "drive_checkpoint"
+    },
+    {
+      "id": "DR-MYRIO",
+      "title": "NI myRIO-1900 guide in team Drive",
+      "url": "https://drive.google.com/file/d/1lsBP_-xsFaSPJjXLDNz3TqKtQoFK1F30/view",
+      "kind": "drive_manual"
+    },
+    {
+      "id": "DR-MD2",
+      "title": "Studica MD2 motor adapter datasheet in team Drive",
+      "url": "https://drive.google.com/file/d/1PYLAjU_R5i64aLm-qFuG2-J5JLqNSj5E/view",
+      "kind": "drive_manual"
+    },
+    {
+      "id": "DR-NAVX",
+      "title": "navX-Micro datasheet in team Drive",
+      "url": "https://drive.google.com/file/d/1ooY_kYOeSPDyuDpZ8sNVyBLBufIsZSX_/view",
+      "kind": "drive_manual"
+    },
+    {
+      "id": "DR-CAD",
+      "title": "Robot Physical Design CAD collection",
+      "url": "https://drive.google.com/drive/folders/1JC5-PJFP_n9inpiIuwUTSHU12-dO55Fa",
+      "kind": "drive_folder"
+    },
+    {
+      "id": "NI-COMPAT",
+      "title": "NI 2019 myRIO Toolkit compatibility",
+      "url": "https://knowledge.ni.com/KnowledgeArticleDetails?id=kA03q000000wx35CAA&l=en-US",
+      "kind": "vendor_documentation"
+    },
+    {
+      "id": "NI-VI",
+      "title": "NI VI Scripting wiring objects tutorial",
+      "url": "https://www.ni.com/docs/en-US/bundle/labview/page/tutorial-wiring-objects-using-vi-scripting.html",
+      "kind": "vendor_documentation"
+    },
+    {
+      "id": "STUDICA-MD2",
+      "title": "Studica MD2 controller product information",
+      "url": "https://www.studica.co/controllers",
+      "kind": "vendor_documentation"
+    },
+    {
+      "id": "ROS-JAZZY",
+      "title": "ROS 2 Jazzy Ubuntu 24.04 installation",
+      "url": "https://docs.ros.org/en/jazzy/Installation/Ubuntu-Install-Debs.html",
+      "kind": "software_documentation"
+    },
+    {
+      "id": "NAV2",
+      "title": "Nav2 first time robot setup",
+      "url": "https://docs.nav2.org/jazzy/configuration_and_development/first_time_robot_setup_guide/",
+      "kind": "software_documentation"
+    },
+    {
+      "id": "SLAM",
+      "title": "ROS index slam_toolbox",
+      "url": "https://index.ros.org/r/slam_toolbox/",
+      "kind": "software_documentation"
+    }
+  ],
+  "components": [
+    {
+      "id": "frame",
+      "subsystem": "mechanical",
+      "name": "Rectangular perforated aluminum chassis",
+      "state": "observed_photo",
+      "count": 1,
+      "model_status": "model_not_checked",
+      "test_status": "unverified",
+      "evidence": [
+        "DR-CHECKPOINT",
+        "DR-CAD"
+      ],
+      "next_action": "Measure footprint/height, check fasteners, structural rigidity and tip stability"
+    },
+    {
+      "id": "omni_wheels",
+      "subsystem": "mobility",
+      "name": "Four corner roller/omni-style wheel assemblies",
+      "state": "observed_photo",
+      "count": 4,
+      "model_status": "exact_geometry_unknown",
+      "test_status": "unverified",
+      "evidence": [
+        "DR-CHECKPOINT",
+        "DR-CAD"
+      ],
+      "next_action": "Identify wheel type, roller axes, drive directions and true kinematics"
+    },
+    {
+      "id": "drive_motors",
+      "subsystem": "mobility",
+      "name": "Four geared DC motors",
+      "state": "observed_photo",
+      "count": 4,
+      "model_status": "motor_part_number_unknown",
+      "test_status": "unverified",
+      "evidence": [
+        "DR-CHECKPOINT",
+        "DR-TECH"
+      ],
+      "next_action": "Identify motor/encoder part numbers; test each motor and encoder independently with wheels raised"
+    },
+    {
+      "id": "upright_frame",
+      "subsystem": "manipulator",
+      "name": "Tall gantry / vertical structure",
+      "state": "observed_photo",
+      "count": 1,
+      "model_status": "actuation_unconfirmed",
+      "test_status": "unverified",
+      "evidence": [
+        "DR-CHECKPOINT"
+      ],
+      "next_action": "Confirm lift design, actuator, travel, load, end stops and bracing"
+    },
+    {
+      "id": "myrio",
+      "subsystem": "control",
+      "name": "NI myRIO-1900",
+      "state": "user_reported",
+      "count": 1,
+      "model_status": "reported_model",
+      "test_status": "unverified",
+      "evidence": [
+        "DR-MYRIO",
+        "DR-CHECKPOINT"
+      ],
+      "next_action": "Record serial-free model/revision and installed RT firmware/toolkits; verify USB connection without motor power"
+    },
+    {
+      "id": "md2",
+      "subsystem": "electrical",
+      "name": "Studica MXP-MD2 motor adapter/driver",
+      "state": "user_reported",
+      "count": 1,
+      "model_status": "reported_model_revision_unknown",
+      "test_status": "unverified",
+      "evidence": [
+        "DR-MD2",
+        "STUDICA-MD2"
+      ],
+      "next_action": "Photograph board labels, confirm dual-channel capacity, MXP mapping, supply and jumpers"
+    },
+    {
+      "id": "vnh5019",
+      "subsystem": "electrical",
+      "name": "Additional VNH5019 driver hardware",
+      "state": "user_reported",
+      "count": 1,
+      "model_status": "board_implementation_unknown",
+      "test_status": "unverified",
+      "evidence": [
+        "DR-CHECKPOINT",
+        "DR-MD2"
+      ],
+      "next_action": "Confirm whether this is a separate driver board, controller IC reference, or second Studica driver; do not double count channels"
+    },
+    {
+      "id": "power_12v",
+      "subsystem": "electrical",
+      "name": "External 12 V battery / supply",
+      "state": "user_reported",
+      "count": null,
+      "model_status": "chemistry_rating_connector_unknown",
+      "test_status": "unverified",
+      "evidence": [
+        "DR-CHECKPOINT"
+      ],
+      "next_action": "Identify chemistry, polarity, charger, fuse, disconnect, wiring gauge and current budget before power-up"
+    },
+    {
+      "id": "encoder_set",
+      "subsystem": "sensors",
+      "name": "Motor encoders",
+      "state": "user_reported",
+      "count": null,
+      "model_status": "counts_per_rev_unknown",
+      "test_status": "unverified",
+      "evidence": [
+        "DR-TECH"
+      ],
+      "next_action": "Map each encoder A/B and supply; measure pulses-per-wheel revolution and sign"
+    },
+    {
+      "id": "imu_navx",
+      "subsystem": "sensors",
+      "name": "navX-Micro IMU",
+      "state": "user_reported",
+      "count": 1,
+      "model_status": "interface_revision_unknown",
+      "test_status": "unverified",
+      "evidence": [
+        "DR-NAVX"
+      ],
+      "next_action": "Identify revision and protocol, confirm voltage/I2C connector, zero/calibrate yaw and log drift"
+    },
+    {
+      "id": "ultrasonic",
+      "subsystem": "sensors",
+      "name": "Ultrasonic distance sensor",
+      "state": "user_reported",
+      "count": null,
+      "model_status": "model_pinout_unknown",
+      "test_status": "unverified",
+      "evidence": [
+        "DR-TECH"
+      ],
+      "next_action": "Confirm model, level compatibility, safe trigger/echo routing and calibration"
+    },
+    {
+      "id": "infrared",
+      "subsystem": "sensors",
+      "name": "Infrared sensor",
+      "state": "user_reported",
+      "count": null,
+      "model_status": "model_and_signal_type_unknown",
+      "test_status": "unverified",
+      "evidence": [
+        "DR-TECH"
+      ],
+      "next_action": "Identify analog or digital model; resolve MD2 AI0/AI1 multiplexing conflict"
+    },
+    {
+      "id": "webcam",
+      "subsystem": "vision",
+      "name": "USB webcam",
+      "state": "user_reported",
+      "count": 1,
+      "model_status": "model_unknown",
+      "test_status": "unverified",
+      "evidence": [
+        "DR-TECH"
+      ],
+      "next_action": "Capture a timestamped test frame and confirm host or myRIO support/NI Vision dependencies"
+    },
+    {
+      "id": "gripper",
+      "subsystem": "manipulator",
+      "name": "Gripper / end effector",
+      "state": "planned",
+      "count": null,
+      "model_status": "design_not_frozen",
+      "test_status": "not_started",
+      "evidence": [
+        "DR-CHECKPOINT"
+      ],
+      "next_action": "Define payload and geometry; prototype stationary grip before moving robot"
+    },
+    {
+      "id": "raspberry_pi_5",
+      "subsystem": "compute",
+      "name": "Raspberry Pi 5 companion computer",
+      "state": "proposed",
+      "count": null,
+      "model_status": "not_confirmed_purchased",
+      "test_status": "not_started",
+      "evidence": [
+        "ROS-JAZZY",
+        "NAV2"
+      ],
+      "next_action": "Use only if selected for ROS 2; assess power, networking, sensor driver stack and measured compute need"
+    },
+    {
+      "id": "lidar",
+      "subsystem": "navigation",
+      "name": "2D LiDAR or equivalent LaserScan source",
+      "state": "proposed",
+      "count": null,
+      "model_status": "not_reported_in_inventory",
+      "test_status": "not_started",
+      "evidence": [
+        "SLAM",
+        "NAV2"
+      ],
+      "next_action": "Do not claim slam_toolbox readiness without real LaserScan, odometry and transforms"
+    },
+    {
+      "id": "labview2019",
+      "subsystem": "software",
+      "name": "LabVIEW 2019 32-bit installation",
+      "state": "target_stack",
+      "count": null,
+      "model_status": "installation_not_verified",
+      "test_status": "unverified",
+      "evidence": [
+        "NI-COMPAT"
+      ],
+      "next_action": "Record version, architecture, license and Windows compatibility"
+    },
+    {
+      "id": "studica_toolkit",
+      "subsystem": "software",
+      "name": "Studica toolkit / old reference VIs",
+      "state": "reference_located",
+      "count": null,
+      "model_status": "installation_not_verified",
+      "test_status": "unverified",
+      "evidence": [
+        "DR-TECH",
+        "DR-REGISTER"
+      ],
+      "next_action": "Assess old LabVIEW 2014/2017/2018 reference project versions and missing dependencies; never overwrite originals"
+    },
+    {
+      "id": "ros2_jazzy",
+      "subsystem": "software",
+      "name": "ROS 2 Jazzy + Nav2 + optional SLAM Toolbox",
+      "state": "proposed",
+      "count": null,
+      "model_status": "installation_not_verified",
+      "test_status": "not_started",
+      "evidence": [
+        "ROS-JAZZY",
+        "NAV2",
+        "SLAM"
+      ],
+      "next_action": "Prototype in simulation first; use a controlled high-level-to-low-level command interface"
+    }
+  ],
+  "subsystems": [
+    {
+      "id": "mechanics",
+      "name": "Chassis & stability",
+      "state": "prototype_observed",
+      "required_gate": "Measured, cable-safe unpowered rolling chassis accepted",
+      "next_step": "Unpowered mechanical inspection and dimensions"
+    },
+    {
+      "id": "electrical",
+      "name": "Power & motor electronics",
+      "state": "not_hardware_verified",
+      "required_gate": "Schematic, current budget, fuse and disconnect reviewed",
+      "next_step": "Identify both motor driver boards and power supply"
+    },
+    {
+      "id": "low_level_control",
+      "name": "myRIO motor & encoder control",
+      "state": "not_hardware_verified",
+      "required_gate": "Each motor+encoder tested; zero output on startup, safe stop",
+      "next_step": "LabVIEW 2019 compatibility / NI MAX preflight"
+    },
+    {
+      "id": "navigation",
+      "name": "Odometry, localization and planning",
+      "state": "proposed",
+      "required_gate": "Kinematics, timestamped odometry and validated sensor observations",
+      "next_step": "Determine wheel geometry and sensor availability"
+    },
+    {
+      "id": "vision",
+      "name": "Ball detection",
+      "state": "not_hardware_verified",
+      "required_gate": "Calibrated image stream with recorded false-positive metrics",
+      "next_step": "Webcam smoke test and vision-module license check"
+    },
+    {
+      "id": "manipulation",
+      "name": "Lift, arm and gripper",
+      "state": "prototype_observed",
+      "required_gate": "Actuated joint/limits/grip test with measured payload",
+      "next_step": "Define actual mechanism separate from upright frame"
+    },
+    {
+      "id": "ai_assistant",
+      "name": "Local programming and project assistant",
+      "state": "python_mock_integration",
+      "required_gate": "Offline inventory lookup and correctly guarded mock VI planning",
+      "next_step": "Run automated tests; native VI generation remains M0-blocked"
+    },
+    {
+      "id": "documents",
+      "name": "Report, presentation, logbook and evidence",
+      "state": "source_documents_located",
+      "required_gate": "Versioned dated evidence with traceable tests and truthful status",
+      "next_step": "Create project-wide evidence + decision entries"
+    }
+  ],
+  "historical_material_summary": {
+    "as_of": "2026-10-09",
+    "file_count": 424,
+    "vi_count": 118,
+    "lvproj_count": 39,
+    "ctl_count": 18,
+    "note": "Counts from earlier Drive audit, not independently re-extracted or executable-verified in this change; referenced projects span LabVIEW 2014/2017/2018."
+  }
+}

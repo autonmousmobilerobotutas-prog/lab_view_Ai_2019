@@ -1,4 +1,6 @@
-# Implementation roadmap and milestones
+# VI Copilot implementation roadmap and milestones
+
+**Broader scope:** This is the original **LabVIEW VI subproject roadmap**. For the entire robot assistant (hardware, mechanics, myRIO, navigation, sensors, vision, documentation) use [Full-stack robot assistant roadmap](ROBOT_ASSISTANT_UPGRADE_ROADMAP.md). The NI native builder remains an unverified gate.
 
 The project is **design-stage**. Milestones have acceptance gates rather than invented completion dates.
 

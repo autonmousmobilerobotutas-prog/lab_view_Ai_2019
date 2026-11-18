@@ -1,0 +1,75 @@
+# Whole-robot knowledge base — Studica / myRIO pick-and-carry assistant
+
+This folder documents the **full physical robot**, not just LabVIEW AI example training.
+
+**Structured packaged inventory:** [`src/labview_ai/robot/kit_inventory.json`](../../src/labview_ai/robot/kit_inventory.json)  
+**Engineering architecture:** [`docs/FULL_STACK_ROBOT_ASSISTANT.md`](../../docs/FULL_STACK_ROBOT_ASSISTANT.md)  
+**Physical baseline:** [`docs/ROBOT_HARDWARE_BASELINE.md`](../../docs/ROBOT_HARDWARE_BASELINE.md)  
+**Delivery plan:** [`docs/ROBOT_ASSISTANT_UPGRADE_ROADMAP.md`](../../docs/ROBOT_ASSISTANT_UPGRADE_ROADMAP.md)  
+**LabVIEW example research:** [`knowledge/datasets/myrio_labview`](../datasets/myrio_labview/README.md)
+
+## Why this matters
+
+The assistant needs a **source of truth** for the robot: myRIO, MD2 hardware, motors and wheels, encoders, navX, range sensors, camera, upright/lift, gripper, wiring, toolkits, CAD, ROS/navigation and actual team testing. An LLM should never infer a board pin or claim working autonomy from a folder name or an old reference VI.
+
+The current inventory includes:
+
+- 19 component/software records; each has a source, model certainty, status and next action.
+- 8 subsystem stage summaries.
+- 13 evidence and technical source links, including **team Drive references**, NI, Studica and ROS documentation.
+- A historical 424-file Studica resource audit summary which is clearly **not a validated training corpus**.
+
+No binary VIs, vendor CAD files, licensed manuals, private photos, certificates, model weights or Drive contents are copied here.
+
+## Try the actual implemented features
+
+After editable install (`python -m pip install -e ".[dev]"`):
+
+```bash
+python -m labview_ai.robot status
+python -m labview_ai.robot components
+python -m labview_ai.robot find myrio
+python -m labview_ai.robot find motor
+python -m labview_ai.robot find navx
+python -m labview_ai.robot subsystems
+python -m labview_ai.robot gaps
+python -m labview_ai.robot sources
+python -m labview_ai.robot ask "How do I connect MD2 power?"
+python -m labview_ai.robot ask "What is the status of my robot?"
+```
+
+**In the PySide6 desktop:** click **Robot kit** for a read-only component overview or type a hardware question and click **Ask robot**. The normal **Plan** button remains the LabVIEW VI-planning flow.\n\n**These commands and UI controls are offline lookups, not an autonomous AI model.** The `ask` command provides deterministic, evidence-grounded status and next actions. It does **not** connect to your robot, generate native VIs, control hardware or read new Drive files.
+
+## Evidence policy
+
+| Record state | Meaning |
+| --- | --- |
+| `observed_photo` | Component/structure visible in older prototype photos, not electrically tested |
+| `user_reported` | Team says it has the part or subsystem, but it was not inspected or verified |
+| `reference_located` | Older software/citation located, compatibility not proved |
+| `target_stack` | Requested software baseline, installation not proved |
+| `proposed` | Architecture option, not necessarily purchased |
+
+All current `test_status` fields are `unverified` or `not_started`. The current validator **rejects** setting any component test to `passed` until a separate reviewed test-result system is implemented. Changing a JSON flag does not establish a test.
+
+## Data maintenance
+
+1. Verify physical board/motor labels with photos or measured datasheets.
+2. Add permitted source links to `sources` (distinct ID and URL).
+3. Update the component entry with measured model, known quantity and **new evidence**, never inferred pins or current ratings.
+4. Run `python -m pytest -q tests/robot` and `python -m labview_ai.robot status`.
+5. For actual hardware acceptance, create an independently reviewed, date-stamped TestRun (future feature); do not edit the current inventory to claim a pass.
+6. Commit only metadata and curated publicly distributable documentation; leave hardware logs, private photos, vendor manuals and VI binaries in access-controlled team storage.
+
+## Scope and next features
+
+The project is evolving toward **one assistant** that can route a question across:
+
+1. Hardware BOM, electrical power, pin mapping and safety.
+2. Mechanical layout, Fusion 360 CAD, chassis geometry and lift/gripper.
+3. LabVIEW VI troubleshooting, example learning and validated VI generation.
+4. Sensor calibration, ROS 2 / Nav2 / SLAM readiness and Webots simulation.
+5. Webcam/vision and ball-detection workflows.
+6. Academic project logbook, report, presentation and release evidence.
+
+The read-only inventory, query CLI and desktop Robot kit / Ask robot controls are **implemented in this upgrade branch**; the wider conversational UI/router, evidence database, wiring validator, full ROS stack and actual NI hardware integrations are **future** milestones.

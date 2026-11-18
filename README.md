@@ -1,11 +1,30 @@
 # LabVIEW AI Copilot 2019
 
-**Status:** Cross-platform Python development; **native editable LabVIEW VI generation is not yet verified or implemented**.
+**Status:** Cross-platform Python assistant with LabVIEW planning / MOCK_ONLY bridge and a new evidence-linked **whole-robot inventory and offline engineering question helper**. **Native editable LabVIEW VI generation and robot hardware control are not verified or implemented.**
 **Repository:** https://github.com/autonmousmobilerobotutas-prog/lab_view_Ai_2019
 
 Local-first companion for planning, reviewing and eventually building native LabVIEW 2019 VIs. The intended stack uses Python, PySide6, optional local Ollama, a validated JSON VI specification, and a reviewed LabVIEW 2019 VI Scripting builder. NI myRIO-1900 / Studica robotics support is a future separately verified milestone.
 
 > Independent student project, not affiliated with NI, Nigel AI or Studica. Do not auto-run, deploy, energize motors or modify original VIs. An approved MOCK_ONLY JSON report is **not** a native LabVIEW .vi.
+
+## Expanded project: a complete autonomous-robot engineering assistant
+
+The project is **not limited to LabVIEW VI creation**. It supports the *entire* team's autonomous pick-and-carry robotics workflow: Studica kit inventory, NI myRIO, four geared motors, MD2/VNH5019 drivers, sensors/navX, camera, chassis/CAD, lift/gripper, ROS 2/SLAM planning, simulation, tests, report, presentation and logbook. Its documentation distinguishes **physically observed**, **team reported**, **proposed** and **verified by tests**.
+
+**Implemented in the upgrade branch:** packaged 19-record evidence-aware kit inventory, read-only catalog API, offline `ask`/search/status CLI, **desktop Robot kit viewer and a separate `Ask robot` chat action**, and real `OfflinePlanner` + safe `BridgeBuilder` factory integration with the existing UI (explicitly MOCK_ONLY). These changes have not been proven on real myRIO or a native LabVIEW 2019 host.
+
+```bash
+python -m pip install -e ".[ui,dev]"
+python -m labview_ai.robot status
+python -m labview_ai.robot find md2
+python -m labview_ai.robot ask "How do I connect MD2 power?"
+python -m labview_ai.robot gaps
+python -m pytest -q tests/robot tests/test_integrated_factories.py
+```
+
+Read the [full-stack robot assistant architecture](docs/FULL_STACK_ROBOT_ASSISTANT.md), [physical / Drive evidence baseline](docs/ROBOT_HARDWARE_BASELINE.md), [upgrade roadmap](docs/ROBOT_ASSISTANT_UPGRADE_ROADMAP.md), and [kit inventory guide](knowledge/robot/README.md). The existing [LabVIEW example dataset research](knowledge/datasets/myrio_labview/README.md) is one part of this wider knowledge system.
+
+**Roadmap boundary:** general LLM-powered multi-domain chat/router, electrical pinout checker, CAD analysis, connected Drive syncing, ROS 2 navigation and hardware diagnostics are designed but **not yet implemented**. The available CLI is an offline deterministic reference helper, not a general-purpose autonomous agent.
 
 ## Quick start — any new computer
 
@@ -45,33 +64,29 @@ Using -ExecutionPolicy Bypass above changes only that PowerShell invocation, not
 
 ## What is available today?
 
-**Important branch distinction:** The default main branch remains the shared scaffold and documentation while these independent pull requests are open. A fresh clone of main does **not** automatically include the agents' implementations.
+**Branch update:** PRs #1–#4 were merged into `main` on 2026-11-17. The upgrade branch adds factory integration and the robot catalog. The original PR descriptions remain linked as implementation history; only actual runtime checks establish cross-component correctness.
 
-| Workstream | Development branch / pull request | Evidence / boundary |
+| Workstream | Merged pull request / implementation | Evidence / boundary |
 | --- | --- | --- |
 | Agent A — AI/Core | [PR #1](https://github.com/autonmousmobilerobotutas-prog/lab_view_Ai_2019/pull/1) | Deterministic Add plan, strict validation, optional loopback Ollama; native mapping unverified |
 | Agent B — Bridge | [PR #2](https://github.com/autonmousmobilerobotutas-prog/lab_view_Ai_2019/pull/2) | Durable approved jobs, real MOCK_ONLY JSON reports, native blocked pending Windows M0 |
 | Agent C — Desktop UI/QA | [PR #3](https://github.com/autonmousmobilerobotutas-prog/lab_view_Ai_2019/pull/3) | PySide6 GUI and approval workflow; demo ports are fallback until lead integration |
 | Design/integration | [PR #4](https://github.com/autonmousmobilerobotutas-prog/lab_view_Ai_2019/pull/4) | UI redesign specification and integration-verification plan, not implementation |
 
-In particular, Agent C's fallback UI is not automatically wired to Agent A/B: the lead still needs to integrate the actual PlannerPort and BuilderPort factories or a composition root.
+The factory integration in this upgrade supplies the real offline core planner and real mock-only bridge to the UI's `load_ports()`; standalone UI demo fallbacks remain available only if those factories fail. Native VI generation remains blocked.
 
-### Test the current UI branch on Linux
+### Launch the integrated desktop (mock-only)
 
-On a **new clone**, rather than expecting UI source on main, create an isolated UI worktree from the remote branch:
+From an editable installation of this upgrade branch, run:
 
-    git fetch origin
-    git worktree add --track -b agent/ui-qa ../labview-ai-ui origin/agent/ui-qa
-    cd ../labview-ai-ui
-    bash scripts/setup_omarchy.sh
-    QT_QPA_PLATFORM=offscreen .venv/bin/python -m labview_ai.ui --smoke
-    .venv/bin/python -m labview_ai.ui --skip-probe
+```bash
+python -m labview_ai.ui --smoke
+python -m labview_ai.ui --skip-probe
+```
 
-Run these commands only if the branch is not already checked out elsewhere in the same clone. Use git worktree list to inspect existing worktrees; see the detailed new-device guide for existing branches and Windows examples.
+Linux headless smoke tests may need `QT_QPA_PLATFORM=offscreen`. The startup UI is a development build: planning the approved Add fixture and producing an approved **MOCK_ONLY** job report is not native VI creation.
 
-**Expected on Linux:** a GUI that can plan a supported Add template after explicit review and show MOCK_ONLY after approval. No .vi is generated. A smoke test proves window startup, not real LabVIEW or full A/B/C integration.
-
-## Intended architecture
+## LabVIEW VI subproject architecture (one module of the robot assistant)
 
 ~~~mermaid
 flowchart TD
