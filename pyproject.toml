@@ -35,3 +35,4 @@ select = ["E4", "E7", "E9", "F", "I"]
 
 [tool.setuptools.package-data]
 "labview_ai.robot" = ["kit_inventory.json"]
+"labview_ai.resources" = ["*.json"]

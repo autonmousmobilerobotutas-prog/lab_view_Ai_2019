@@ -270,7 +270,7 @@
       "id": "gripper",
       "subsystem": "manipulator",
       "name": "Gripper / end effector",
-      "state": "planned",
+      "state": "proposed",
       "count": null,
       "model_status": "design_not_frozen",
       "test_status": "not_started",

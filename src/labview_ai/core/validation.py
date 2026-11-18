@@ -6,6 +6,8 @@ from typing import Any
 
 from jsonschema import Draft202012Validator
 
+from labview_ai.resources import load_json
+
 from .registry import REGISTRY, Port
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -59,7 +61,7 @@ def strict_json(raw: str) -> Any:
 def load_schema() -> dict:
     """Read the frozen repository schema; never resolve remote references."""
     try:
-        return json.loads((ROOT / 'schemas/vi-spec.v1.schema.json').read_text('utf-8'))
+        return load_json('vi-spec.v1.schema.json')
     except (OSError, ValueError) as exc:
         raise SpecError('SCHEMA_UNAVAILABLE', 'Install the repository schema alongside src.') from exc
 

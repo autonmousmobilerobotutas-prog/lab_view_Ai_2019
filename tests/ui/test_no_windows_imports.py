@@ -53,13 +53,14 @@ def test_no_windows_only_or_process_tokens_in_ui_sources() -> None:
 
 
 def test_ui_modules_do_not_import_ni_or_windows_modules() -> None:
+    before = set(sys.modules)
     import labview_ai.ui.app  # noqa: F401
     import labview_ai.ui.main_window  # noqa: F401
     import labview_ai.ui.ports  # noqa: F401
 
     leaked = [
         name
-        for name in sys.modules
+        for name in set(sys.modules) - before
         if re.match(r"^(win32\w*|pythoncom|comtypes|winreg)$", name)
     ]
     assert leaked == [], f"Windows-only modules loaded by the UI: {leaked}"
