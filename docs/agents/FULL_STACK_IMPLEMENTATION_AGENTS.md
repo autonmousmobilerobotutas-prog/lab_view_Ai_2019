@@ -116,7 +116,11 @@ SAFETY REVIEW / SIGNOFF REQUIRED:
 NEXT AGENT INPUT:
 ~~~
 
-## 8. Human-engineering milestone responsibilities
+## 8. Implementation issue tracking
+
+Use [Full robot issue board](FULL_ROBOT_ISSUE_BOARD.md) to assign the already created GitHub issues #7–#16. Issues are planning tasks, not promises that any automated agent is running.
+
+## 9. Human-engineering milestone responsibilities
 
 | Human engineer role | Inspection/review duty | Output |
 | --- | --- | --- |
