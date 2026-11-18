@@ -12,7 +12,7 @@
 5. [Assistant user experience and proactive reasoning behavior](ASSISTANT_BEHAVIOR_AND_UX.md).
 6. [Knowledge/RAG contracts and permissions](KNOWLEDGE_AND_EVIDENCE_PIPELINE.md).
 7. [Verification criteria and scenarios](TEST_MATRIX.md).
-8. [Lead/agent execution plan](../agents/FULL_STACK_IMPLEMENTATION_AGENTS.md).
+8. [Lead/agent execution plan](../agents/FULL_STACK_IMPLEMENTATION_AGENTS.md) and [actionable GitHub issue board](../agents/FULL_ROBOT_ISSUE_BOARD.md).
 
 The machine-readable proposal is at [design/robot/layout_concept.v1.json](../../design/robot/layout_concept.v1.json). It describes **conceptual regions and dependencies only**, not measured positions or approved manufacturing drawings. The first hardware agent task is to replace unknown measurements with actual measurements and reviewed evidence.
 
