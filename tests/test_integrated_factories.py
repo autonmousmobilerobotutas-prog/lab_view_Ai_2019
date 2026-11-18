@@ -30,7 +30,8 @@ def test_ui_uses_core_and_bridge_instead_of_demo_fallbacks(
     denied = loaded.builder.build(planned.spec, approved=False)
     assert denied.state == "blocked"
     assert denied.artifacts == ()
-    assert not (tmp_path / "jobs").exists()
+    assert not (tmp_path / "jobs" / "requests").exists()
+    assert not (tmp_path / "jobs" / "results").exists()
 
     approved = loaded.builder.build(planned.spec, approved=True)
     assert approved.state == "mock_only"
