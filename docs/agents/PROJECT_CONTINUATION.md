@@ -1,6 +1,52 @@
 # Project continuation
 
-## Verified checkpoint
+## Current checkpoint — Milestone 3C Windows release candidate
+
+- Branch `feat/milestone-3c-windows-release`, built from implementation commit
+  `f28d373187be56e6167a9ad92a442025a0b3a177`. Published parent is
+  [PR #29](https://github.com/autonmousmobilerobotutas-prog/lab_view_Ai_2019/pull/29)
+  at `4454f13`.
+- Windows x64 internal portable candidate `0.2.0rc1`, with PE version/icon,
+  one-folder EXE, STEP backend, first-run instructions, wheel notices,
+  and a hashed bundle manifest. The build environment is pinned to CPython
+  3.12.16 and `packaging/windows-release-requirements.txt`.
+- Final full suite on Windows 10 Home build 19045: **387 passed, 5 existing
+  symlink-permission skips** in 13.85 seconds. Ruff, compileall, doctor and
+  diff check passed.
+- Extracted the final ZIP outside the repository. Verified 385 manifest
+  hashes, Windows version metadata, and a native Qt smoke run with a
+  temporary application profile and the development Python environment
+  removed from the launch path. Verified component and MD2 pinout lookup,
+  chat/history, offline PDF reopen/citation and page rendering, OAuth
+  library loading, STL/OBJ/STEP, and the separately supplied approved 62534
+  STEP. The normal disconnected Drive state was exercised.
+- ZIP SHA-256: `A22882E7F5A3604A3CFA6A63C28F39A3C22A28458F01CB6D927CCE4EE836440D`.
+- EXE SHA-256: `E0D658ED4E57DC67C0488EBE077E804E4A6D5C79AEB1DF6DBF3D1E0C7C94679E`.
+- Local archive, extracted app and evidence:
+  `C:\Users\Akram\Documents\Codex\2026-11-18\of-x20\outputs\RobotEngineeringAssistant-0.2.0rc1-win-amd64-Verified`.
+- GitHub Actions workflow defines a Windows 2025 build and frozen smoke
+  job. It uploads diagnostics only. This checkpoint records local
+  results, not a hosted CI pass.
+
+### Production promotion blockers and next exact step
+
+1. No team Desktop OAuth client JSON or authorized test account was provided
+   for this run. Use the team's Desktop OAuth setup to sign in, import one
+   approved Drive PDF and one Google Doc, confirm page citations, sync, revoke
+   access, and reopen both cached sources offline.
+2. The available computer is Windows 10 Home. There is no accessible clean
+   Windows machine or VM in this session. Repeat the portable checks on a
+   clean supported Windows x64 machine with a standard user profile.
+3. Complete the [redistribution review](../../packaging/REDISTRIBUTION_REVIEW.md).
+   The exact notices, corresponding sources and library replacement check
+   remain open, as do first-party distribution terms. After these checks,
+   prepare and test the installer and publish signed release assets. The
+   local archive is an internal candidate.
+
+Milestone 4, the read-only NI myRIO connection center, is the next
+development milestone after the 3C promotion gate.
+
+## Previous checkpoint — Milestone 3B
 
 - Milestone 3B source implementation: `b35c64a39b85e7b24d5be8c9ffcbb1dc2655c84b`
   on `feat/milestone-3b-remote-research`.
@@ -48,17 +94,9 @@ equivalent `uv pip install` command, then run `python -m labview_ai.ui`.
   offline copies remain where they were stored. Remove cached copies with
   **Remove source**. Drive file ACLs are never modified.
 
-## Scope and next step
+## Milestone 3B scope
 
 Public research currently supports direct PDF retrieval and a curated
 reference entry. General web search and HTML indexing remain outside this
 slice. Cached reference metadata does not establish installed hardware
 identity, electrical compatibility, or physical tests.
-
-The next development target is **Milestone 3C**. First sign in with the
-team's Desktop OAuth client, import one approved Drive PDF and one approved
-Google Doc, then verify citation, sync, revocation and offline reopening.
-Next review redistribution obligations, build a versioned Windows package,
-and repeat those checks on a clean supported Windows machine before
-publishing installer or release assets. This checkpoint ships source code.
-The previous Windows executable was retained.
