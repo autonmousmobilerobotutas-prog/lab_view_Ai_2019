@@ -66,10 +66,15 @@ def run(argv: Sequence[str] | None = None) -> int:
     raw = list(sys.argv if argv is None else argv)
     args, qt_args = _build_parser().parse_known_args(raw[1:])
 
+    from platformdirs import user_data_path
+    from PySide6.QtCore import QSettings
     from PySide6.QtWidgets import QApplication
 
+    from labview_ai.workspace import SessionStore
+
     app = QApplication([raw[0], *qt_args])
-    app.setApplicationName("LabVIEW AI Copilot 2019")
+    app.setApplicationName("Robot Engineering Assistant")
+    app.setOrganizationName("RobotEngineeringAssistant")
 
     offscreen = os.environ.get("QT_QPA_PLATFORM", "") == "offscreen"
     _install_excepthook(show_dialog=not (args.smoke or offscreen))
@@ -77,7 +82,18 @@ def run(argv: Sequence[str] | None = None) -> int:
     from labview_ai.ui.main_window import MainWindow
 
     probe_on_start = not (args.skip_probe or args.smoke)
-    window = MainWindow(probe_on_start=probe_on_start)
+    data_dir = user_data_path("RobotEngineeringAssistant", appauthor=False)
+    store = SessionStore(data_dir / "sessions.sqlite3")
+    settings = QSettings("RobotEngineeringAssistant", "RobotEngineeringAssistant")
+    window = MainWindow(
+        probe_on_start=probe_on_start,
+        session_store=store,
+        settings=settings,
+    )
+    if settings.value("planner", "offline") == "ollama":
+        model = str(settings.value("model", "")).strip()
+        if model:
+            window.configure_planner("ollama", model)
     window.show()
 
     if args.smoke:

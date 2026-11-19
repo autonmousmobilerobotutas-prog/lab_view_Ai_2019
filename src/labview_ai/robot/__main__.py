@@ -25,7 +25,7 @@ def main(argv: list[str] | None = None) -> int:
     except (CatalogError, OSError) as exc:
         parser.exit(2, f"Catalog error: {exc}\n")
     if args.command == "ask":
-        output = answer_question(args.query).to_dict()
+        output = answer_question(args.query, catalog=inventory).to_dict()
     elif args.command == "status":
         output = status_summary(inventory)
     elif args.command == "components":

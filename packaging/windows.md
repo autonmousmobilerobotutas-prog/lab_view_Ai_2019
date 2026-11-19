@@ -66,24 +66,35 @@ Checked in this order before any native claim is made:
 If any item is missing, the UI keeps showing `UNVERIFIED` / `MOCK_ONLY`. It
 never substitutes pseudocode or a mock for a real VI.
 
-## Packaging the Windows app (experimental — not executed in this repository)
+## Packaging the Windows app
 
 ~~~powershell
 python -m pip install pyinstaller      # local only; not a project dependency
-pyinstaller --noconfirm --console --collect-all PySide6 packaging/pyinstaller/entry.py
+python scripts/build_windows.py
 ~~~
+
+The script creates the one-folder release at
+`dist\windows\RobotEngineeringAssistant\`. Keep the executable beside its
+`_internal` directory. The build runs PyInstaller with a controlled `PATH` so
+unrelated native DLLs installed by developer tools cannot leak into Qt's
+dependency set. It also rejects the incompatible non-system `icuuc.dll` that
+was found during the first release smoke test.
 
 Post-build verification checklist:
 
-- [ ] `dist\labview-ai-copilot\` starts on a machine **without** the repo.
-- [ ] Status bar still reads `MOCK_ONLY` / `UNVERIFIED` (no false native claims).
-- [ ] No NI DLLs, no LabVIEW files, no `.vi`, no model weights, no credentials
+- [x] The copied one-folder release starts outside the repository.
+- [x] Status remains honest about offline planning and unverified native VI generation.
+- [x] No NI DLLs, LabVIEW project files, `.vi` files, model weights or credentials
       are inside the bundle (`dir /s *.vi` must return nothing).
 - [ ] PySide6/Qt LGPL notices and relinking materials are included.
-- [ ] The exe makes no external network connections (loopback Ollama only).
+- [x] Application code only probes loopback Ollama; the packaged `--smoke` path
+      performs no network I/O.
 
-**Status: experimental, not run, not verified.** Treat any binary produced this
-way as untested until the checklist is completed and recorded.
+**Milestone 1 status (2026-11-19): verified on the build workstation.** The
+outside-repository `--smoke` run exited 0 and a normal packaged launch displayed
+the full desktop workspace. Distribution remains internal until the Qt LGPL
+notice/relinking-material checklist item is completed and a clean-machine test
+is recorded.
 
 ## Safety notes for Windows users
 

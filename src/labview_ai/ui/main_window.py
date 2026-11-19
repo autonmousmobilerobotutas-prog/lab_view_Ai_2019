@@ -11,9 +11,11 @@ Responsibilities:
 from __future__ import annotations
 
 import platform
+import sqlite3
 from datetime import datetime
+from typing import Any
 
-from PySide6.QtCore import Qt, QThreadPool, QTimer
+from PySide6.QtCore import QSettings, Qt, QThreadPool, QTimer
 from PySide6.QtGui import QCloseEvent
 from PySide6.QtWidgets import (
     QComboBox,
@@ -21,9 +23,13 @@ from PySide6.QtWidgets import (
     QFormLayout,
     QHBoxLayout,
     QLabel,
+    QLineEdit,
+    QListWidgetItem,
     QMainWindow,
     QPushButton,
     QSplitter,
+    QTabWidget,
+    QTreeWidgetItem,
     QVBoxLayout,
     QWidget,
 )
@@ -47,7 +53,9 @@ from labview_ai.ui.health import (
 from labview_ai.ui.ports import LoadedPorts, load_ports
 from labview_ai.ui.project_panel import ProjectPanel
 from labview_ai.ui.states import CANCEL_EXPLANATION, describe_build, plan_status_short
+from labview_ai.ui.theme import apply_theme
 from labview_ai.ui.workers import FunctionJob
+from labview_ai.ui.workspace_panels import ComponentsPanel, HistoryPanel, LayoutPanel
 
 TARGETS: tuple[tuple[str, str], ...] = (
     ("host", "My Computer (host)"),
@@ -73,6 +81,8 @@ class MainWindow(QMainWindow):
         health_probe: HealthProbe | None = None,
         capability: PlatformCapability | None = None,
         probe_on_start: bool = True,
+        session_store: Any = None,
+        settings: QSettings | None = None,
         parent: QWidget | None = None,
     ) -> None:
         super().__init__(parent)
@@ -89,18 +99,27 @@ class MainWindow(QMainWindow):
         self._builder_source = builder_source or "injected builder"
         self._probe: HealthProbe = health_probe or OllamaProbe()
         self._capability = capability or current_capability(platform.system())
+        self._session_store = session_store
+        self._session_id: str | None = None
+        self._settings = settings
+        self._plan_revision = 0
+        self._pending_revision = 0
 
         self._pool = QThreadPool(self)
         self._pool.setMaxThreadCount(4)
         self._jobs: dict[str, FunctionJob] = {}
         self._plan_cancelled = False
 
-        self.setWindowTitle("LabVIEW AI Copilot 2019 — Desktop Companion (design build)")
-        self.setMinimumSize(1100, 700)
+        self.setWindowTitle("Robot Engineering Assistant — LabVIEW AI Copilot 2019")
+        self.setMinimumSize(1024, 640)
+        self.resize(1280, 720)
 
         self._build_ui()
         self._connect_signals()
         self._apply_capability()
+        self.refresh_history()
+        self._theme = str(settings.value("theme", "system")) if settings else "system"
+        apply_theme(self, self._theme)
 
         if probe_on_start:
             QTimer.singleShot(0, self.refresh_status)
@@ -113,14 +132,14 @@ class MainWindow(QMainWindow):
         top_layout.setContentsMargins(8, 6, 8, 6)
         top_layout.setSpacing(4)
 
-        title = QLabel("LabVIEW AI Copilot 2019", top)
+        title = QLabel("Robot Engineering Assistant", top)
         title.setObjectName("app_title")
         font = title.font()
         font.setBold(True)
         font.setPointSize(font.pointSize() + 2)
         title.setFont(font)
 
-        self.mode_label = QLabel("Mode: LOCAL-ONLY (no external network calls)", top)
+        self.mode_label = QLabel("LOCAL-ONLY workspace · MOCK_ONLY builder", top)
         self.mode_label.setAccessibleName("Operating mode")
 
         self.ollama_label = QLabel("Ollama: not checked yet", top)
@@ -147,10 +166,13 @@ class MainWindow(QMainWindow):
         self.robot_kit_button.setAccessibleName("Robot kit inventory button")
         self.settings_button = QPushButton("Settings", top)
         self.settings_button.setAccessibleName("Settings button")
+        self.new_session_button = QPushButton("New session", top)
+        self.new_session_button.setAccessibleName("New conversation")
 
         row_a = QHBoxLayout()
         row_a.addWidget(title)
         row_a.addStretch(1)
+        row_a.addWidget(self.new_session_button)
         row_a.addWidget(target_label)
         row_a.addWidget(self.target_combo)
         row_a.addWidget(self.refresh_button)
@@ -160,7 +182,8 @@ class MainWindow(QMainWindow):
         row_b = QHBoxLayout()
         row_b.addWidget(self.mode_label)
         row_b.addWidget(self.ollama_label)
-        row_b.addWidget(self.ports_label, stretch=1)
+        self.ports_label.setVisible(False)
+        self.mode_label.setToolTip(self.ports_label.text())
 
         top_layout.addLayout(row_a)
         top_layout.addLayout(row_b)
@@ -169,15 +192,30 @@ class MainWindow(QMainWindow):
         self.project_panel = ProjectPanel(self)
         self.chat_panel = ChatPanel(self)
         self.build_panel = BuildPanel(self)
+        self.inspector_tabs = QTabWidget(self)
+        self.inspector_tabs.setAccessibleName("Plan and build inspector")
+        self.chat_panel.layout().removeWidget(self.chat_panel.review_group)
+        self.inspector_tabs.addTab(self.chat_panel.review_group, "Plan review")
+        self.inspector_tabs.addTab(self.build_panel, "Build evidence")
 
         splitter = QSplitter(Qt.Orientation.Horizontal, self)
         splitter.setChildrenCollapsible(False)
         splitter.addWidget(self.project_panel)
         splitter.addWidget(self.chat_panel)
-        splitter.addWidget(self.build_panel)
+        splitter.addWidget(self.inspector_tabs)
         splitter.setStretchFactor(0, 1)
         splitter.setStretchFactor(1, 3)
         splitter.setStretchFactor(2, 2)
+        splitter.setSizes([240, 550, 380])
+        self.workspace_tabs = QTabWidget(self)
+        self.workspace_tabs.setAccessibleName("Engineering workspace sections")
+        self.workspace_tabs.addTab(splitter, "Assistant")
+        self.components_panel = ComponentsPanel(self)
+        self.layout_panel = LayoutPanel(self)
+        self.history_panel = HistoryPanel(self)
+        self.workspace_tabs.addTab(self.components_panel, "Components")
+        self.workspace_tabs.addTab(self.layout_panel, "Layout")
+        self.workspace_tabs.addTab(self.history_panel, "History")
 
         # Footer: capability statement + standing safety notice ----------------
         self.labview_label = QLabel(self._capability.summary, self)
@@ -187,20 +225,20 @@ class MainWindow(QMainWindow):
         self.footer_label = QLabel(SAFETY_FOOTER, self)
         self.footer_label.setWordWrap(True)
         self.footer_label.setAccessibleName("Safety notice")
-        self.footer_label.setStyleSheet("padding: 2px; font-weight: bold;")
 
         footer = QWidget(self)
         footer_layout = QVBoxLayout(footer)
         footer_layout.setContentsMargins(0, 2, 0, 0)
         footer_layout.setSpacing(2)
-        footer_layout.addWidget(self.labview_label)
+        self.labview_label.setVisible(False)
+        self.footer_label.setToolTip(self._capability.summary)
         footer_layout.addWidget(self.footer_label)
 
         central = QWidget(self)
         central_layout = QVBoxLayout(central)
         central_layout.setContentsMargins(6, 6, 6, 6)
         central_layout.addWidget(top)
-        central_layout.addWidget(splitter, stretch=1)
+        central_layout.addWidget(self.workspace_tabs, stretch=1)
         central_layout.addWidget(footer)
         self.setCentralWidget(central)
 
@@ -223,6 +261,12 @@ class MainWindow(QMainWindow):
         self.refresh_button.clicked.connect(self.refresh_status)
         self.settings_button.clicked.connect(self.open_settings)
         self.robot_kit_button.clicked.connect(self.open_robot_kit)
+        self.new_session_button.clicked.connect(self.new_session)
+        self.chat_panel.prompt_edit.textChanged.connect(self.invalidate_plan)
+        self.chat_panel.messageAppended.connect(self._persist_message)
+        self.history_panel.sessionRequested.connect(self.restore_session)
+        self.history_panel.refreshRequested.connect(self.refresh_history)
+        self.workspace_tabs.currentChanged.connect(self._on_workspace_changed)
 
     def open_robot_kit(self) -> None:
         """Open a separate read-only kit catalog without starting any hardware job."""
@@ -250,6 +294,7 @@ class MainWindow(QMainWindow):
             self.target_combo.setCurrentIndex(index)
 
     def _on_target_selected(self, target: str) -> None:
+        self.invalidate_plan()
         index = self.target_combo.findData(target)
         if index >= 0 and index != self.target_combo.currentIndex():
             self.target_combo.blockSignals(True)
@@ -259,6 +304,7 @@ class MainWindow(QMainWindow):
         self.statusBar().showMessage(f"Target changed to {target}.")
 
     def _on_combo_target_changed(self, index: int) -> None:
+        self.invalidate_plan()
         target = str(self.target_combo.itemData(index))
         if self.project_panel.target() != target:
             self.project_panel.set_target(target)
@@ -376,8 +422,10 @@ class MainWindow(QMainWindow):
             return
 
         target = self.target()
+        self.invalidate_plan()
         self.chat_panel.append_message("you", prompt)
         self.chat_panel.clear_prompt()
+        self._pending_revision = self._plan_revision
         self.chat_panel.set_busy(True)
         self.build_panel.set_plan_status(None)
         self.build_panel.set_approval(False)
@@ -398,6 +446,11 @@ class MainWindow(QMainWindow):
 
     def _on_plan_ready(self, result: object) -> None:
         self._finish_job("plan")
+        if self._pending_revision != self._plan_revision:
+            self.build_panel.set_plan_status(None)
+            self.build_panel.set_idle()
+            self.chat_panel.append_message("system", "Plan discarded because the target changed.")
+            return
         if not isinstance(result, PlanResult):
             self.build_panel.set_error(
                 "Planner returned an unexpected value",
@@ -405,6 +458,7 @@ class MainWindow(QMainWindow):
             )
             return
         self.chat_panel.show_plan(result)
+        self.inspector_tabs.setCurrentIndex(0)
         self.build_panel.set_plan_status(result.status)
         self.build_panel.set_approval(False)
         self.build_panel.reset_for_new_plan()
@@ -435,6 +489,7 @@ class MainWindow(QMainWindow):
 
     def _on_plan_failed(self, summary: str, details: str) -> None:
         self._finish_job("plan")
+        self.invalidate_plan()
         self.build_panel.set_error(summary, details)
         self.build_panel.set_plan_status(None)
         self.chat_panel.append_message(
@@ -473,6 +528,10 @@ class MainWindow(QMainWindow):
                 "Build refused: approval confirmation is unticked. The builder was not called.",
             )
             return
+        if plan.spec.get("vi", {}).get("target") != self.target():
+            self.invalidate_plan()
+            self.chat_panel.append_message("system", "Build refused: plan target changed.")
+            return
 
         timestamp = datetime.now().strftime("%H:%M:%S")
         self.chat_panel.append_message(
@@ -484,6 +543,7 @@ class MainWindow(QMainWindow):
             "No .vi exists until the builder reports one with evidence.",
         )
         self.chat_panel.set_busy(True)
+        self.inspector_tabs.setCurrentIndex(1)
         self.build_panel.set_approval(True, detail=f"approved at {timestamp}")
         self.build_panel.set_running("building")
         self.statusBar().showMessage("Build request in progress…")
@@ -505,6 +565,7 @@ class MainWindow(QMainWindow):
             )
             return
         self.build_panel.set_build_result(result)
+        self.refresh_history()
         summary = " ".join(describe_build(result).split())
         self.chat_panel.append_message("builder", summary)
         if result.state == "mock_only":
@@ -543,7 +604,7 @@ class MainWindow(QMainWindow):
     # ------------------------------------------------------------- cancel ----
     def cancel_active_job(self) -> None:
         """Request cooperative cancellation of the in-flight plan/build job."""
-        for kind in ("plan", "build"):
+        for kind in ("plan", "build", "robot"):
             job = self._jobs.get(kind)
             if job is not None:
                 job.cancel()
@@ -559,10 +620,99 @@ class MainWindow(QMainWindow):
     def active_job_kinds(self) -> tuple[str, ...]:
         return tuple(sorted(self._jobs))
 
+    def invalidate_plan(self) -> None:
+        """Any editable input invalidates both the candidate and its authorization."""
+        self._plan_revision += 1
+        self.chat_panel.clear_plan()
+        self.build_panel.set_plan_status(None)
+        self.build_panel.set_approval(False)
+
+    def _on_workspace_changed(self, index: int) -> None:
+        if self.workspace_tabs.widget(index) is self.layout_panel:
+            self.layout_panel.load()
+        elif self.workspace_tabs.widget(index) is self.history_panel:
+            self.refresh_history()
+
+    def new_session(self) -> None:
+        if any(k in self._jobs for k in ("plan", "build", "robot")):
+            self.statusBar().showMessage("Finish or cancel the current request before changing sessions.")
+            return
+        self._session_id = None
+        self.invalidate_plan()
+        self.chat_panel.transcript.clear()
+        self.chat_panel.clear_prompt()
+        self.build_panel.reset_for_new_plan()
+        self.workspace_tabs.setCurrentIndex(0)
+        self.chat_panel.append_message("system", "New local conversation. No build is approved.")
+        self.chat_panel.focus_prompt()
+
+    def _persist_message(self, role: str, text: str) -> None:
+        if self._session_store is None:
+            return
+        stored_role = "user" if role == "you" else "system" if role == "system" else "assistant"
+        if self._session_id is None and stored_role != "user":
+            return
+        try:
+            if self._session_id is None:
+                self._session_id = self._session_store.create_session(text[:200])
+            self._session_store.append_message(self._session_id, stored_role, text)
+        except (OSError, ValueError, sqlite3.Error) as exc:
+            self.history_panel.note.setText(f"History could not be saved: {type(exc).__name__}")
+            self.statusBar().showMessage("History save failed; this conversation may not survive restart.")
+
+    def restore_session(self, session_id: str) -> None:
+        if self._session_store is None or any(k in self._jobs for k in ("plan", "build", "robot")):
+            return
+        try:
+            messages = self._session_store.messages(session_id)
+        except (OSError, ValueError, sqlite3.Error) as exc:
+            self.history_panel.note.setText(f"History could not be loaded: {type(exc).__name__}")
+            return
+        self.new_session()
+        self._session_id = session_id
+        self.chat_panel.transcript.clear()
+        for message in messages:
+            role = {"user": "you", "assistant": "robot"}.get(message.role, "system")
+            self.chat_panel.append_message(role, message.text, persist=False)
+        self.chat_panel.append_message(
+            "system", "Restored transcript only. Generate and review a new plan before building.",
+            persist=False,
+        )
+
+    def refresh_history(self) -> None:
+        panel = self.history_panel
+        panel.sessions.clear()
+        panel.builds.clear()
+        panel.details.clear()
+        try:
+            if self._session_store is not None:
+                for session in self._session_store.list_sessions():
+                    item = QListWidgetItem(f"{session.title}  ·  {session.updated_at[:16]}")
+                    item.setData(Qt.ItemDataRole.UserRole, session.id)
+                    panel.sessions.addItem(item)
+                panel.note.setText(f"Local history: {self._session_store.path}")
+            else:
+                panel.note.setText("Session persistence is disabled for this window.")
+            history = getattr(self._builder, "history", None)
+            if callable(history):
+                for entry in history(limit=100):
+                    item = QTreeWidgetItem(panel.builds, [
+                        entry.vi_name or entry.job_id, entry.state, entry.validation_level,
+                        entry.created_at[:19],
+                    ])
+                    item.setData(0, Qt.ItemDataRole.UserRole, "\n".join([
+                        f"Job: {entry.job_id}", f"Target: {entry.target}",
+                        f"Backend: {entry.backend}", f"State: {entry.state}",
+                        f"Validation: {entry.validation_level}", *entry.diagnostics,
+                        "Artifacts:", *entry.artifacts,
+                    ]))
+        except (OSError, ValueError, sqlite3.Error) as exc:
+            panel.note.setText(f"History unavailable: {type(exc).__name__}: {exc}")
+
     # ------------------------------------------------------------ settings ----
     def open_settings(self) -> None:
         dialog = QDialog(self)
-        dialog.setWindowTitle("Settings (read-only in this milestone)")
+        dialog.setWindowTitle("Settings — Robot Engineering Assistant")
         dialog.setAccessibleName("Settings")
         form = QFormLayout(dialog)
         rows = (
@@ -571,7 +721,7 @@ class MainWindow(QMainWindow):
             ("Ollama endpoint", "http://127.0.0.1:11434 (loopback only)"),
             ("Platform", platform.platform()),
             ("Native VI build", self._capability.summary),
-            ("Model / workspace settings", "owned by core agent configuration, not yet wired"),
+            ("Workspace", str(getattr(self._session_store, "path", "Persistence disabled"))),
         )
         for label, value in rows:
             field = QLabel(value, dialog)
@@ -579,18 +729,77 @@ class MainWindow(QMainWindow):
             field.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
             form.addRow(label, field)
         note = QLabel(
-            "The UI stores no secrets and makes no external network calls. "
-            "Planning without Ollama uses the labelled offline template demo (not AI).",
+            "Robot questions use local source-backed knowledge. The optional Ollama model "
+            "is used only for VI planning and must already be installed. No model is downloaded.",
             dialog,
         )
         note.setWordWrap(True)
         form.addRow("Notes:", note)
+        self.theme_combo = QComboBox(dialog)
+        for value in ("system", "light", "dark"):
+            self.theme_combo.addItem(value.title(), value)
+        self.theme_combo.setCurrentIndex(self.theme_combo.findData(self._theme))
+        form.addRow("Appearance", self.theme_combo)
+        self.planner_combo = QComboBox(dialog)
+        self.planner_combo.addItem("Offline template (no AI)", "offline")
+        self.planner_combo.addItem("Local Ollama (explicit opt-in)", "ollama")
+        self.planner_combo.setCurrentIndex(1 if hasattr(self._planner, "model") else 0)
+        form.addRow("VI planner", self.planner_combo)
+        self.model_edit = QLineEdit(str(getattr(self._planner, "model", "")), dialog)
+        self.model_edit.setPlaceholderText("Name of an already installed local model")
+        self.model_edit.setMaxLength(200)
+        form.addRow("Ollama model", self.model_edit)
+        error = QLabel(dialog)
+        error.setWordWrap(True)
+        form.addRow(error)
+        apply_button = QPushButton("Apply settings", dialog)
+        apply_button.setEnabled(not any(k in self._jobs for k in ("plan", "build", "robot")))
+
+        def apply():
+            try:
+                self.configure_planner(
+                    str(self.planner_combo.currentData()), self.model_edit.text().strip()
+                )
+            except ValueError as exc:
+                error.setText(str(exc))
+                return
+            self._theme = str(self.theme_combo.currentData())
+            apply_theme(self, self._theme)
+            if self._settings is not None:
+                self._settings.setValue("theme", self._theme)
+                self._settings.setValue("planner", self.planner_combo.currentData())
+                self._settings.setValue("model", self.model_edit.text().strip())
+                self._settings.sync()
+            dialog.accept()
+
+        apply_button.clicked.connect(apply)
+        form.addRow(apply_button)
         close = QPushButton("Close", dialog)
         close.clicked.connect(dialog.accept)
         form.addRow(close)
-        dialog.resize(560, 320)
+        dialog.resize(620, 540)
         self._settings_dialog = dialog
         dialog.show()
+
+    def configure_planner(self, mode: str, model: str = "") -> None:
+        if any(k in self._jobs for k in ("plan", "build", "robot")):
+            raise ValueError("Finish the active request before changing the planner.")
+        from labview_ai.core import OfflinePlanner
+        from labview_ai.core.ollama import OllamaPlanner
+        if mode == "offline":
+            planner = OfflinePlanner()
+            source = "OfflinePlanner (deterministic template, not AI)"
+        elif mode == "ollama":
+            planner = OllamaPlanner(model)
+            source = f"OllamaPlanner: {model} (127.0.0.1 only)"
+        else:
+            raise ValueError("Unknown planner selection")
+        self._planner = planner
+        self._planner_source = source
+        self.invalidate_plan()
+        self.ports_label.setText(f"Planner: {source} · Builder: {self._builder_source}")
+        self.mode_label.setToolTip(self.ports_label.text())
+        self.chat_panel.set_banner(source)
 
     # -------------------------------------------------------------- misc -----
     def _on_revise(self) -> None:

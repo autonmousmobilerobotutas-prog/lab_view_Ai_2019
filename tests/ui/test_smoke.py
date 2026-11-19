@@ -20,6 +20,8 @@ def test_window_builds_three_panes_and_truthful_footer(make_window) -> None:
     assert "LabVIEW AI Copilot 2019" in window.windowTitle()
     assert isinstance(window.project_panel, ProjectPanel)
     assert window.chat_panel.isVisible()
+    assert window.inspector_tabs.indexOf(window.build_panel) == 1
+    window.inspector_tabs.setCurrentWidget(window.build_panel)
     assert window.build_panel.isVisible()
     assert "Build-only" in SAFETY_FOOTER
     assert "no .vi file" in window.footer_label.text()
