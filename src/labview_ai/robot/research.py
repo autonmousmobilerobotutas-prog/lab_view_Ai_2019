@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import re
 import sqlite3
 from contextlib import closing, contextmanager
@@ -53,6 +54,11 @@ class Source:
     page_count: int
     text_pages: int
     evidence: str
+    provenance: str = ""
+
+    @property
+    def origin(self) -> dict[str, str]:
+        return json.loads(self.provenance) if self.provenance else {}
 
 
 @dataclass(frozen=True)
@@ -66,9 +72,9 @@ class Passage:
         model = f", {self.source.model}" if self.source.model else ""
         version = f", rev. {self.source.revision}" if self.source.revision else ""
         publisher = f", {self.source.publisher}" if self.source.publisher else ""
-        return (
-            f"{self.source.title}{publisher}{model}{version}, p. {self.page} [{self.source.id[:8]}]"
-        )
+        origin = self.source.origin
+        address = f" · {origin['url']} · cached {self.source.imported_at[:10]}" if origin else ""
+        return f"{self.source.title}{publisher}{model}{version}, p. {self.page} [{self.source.id[:8]}]{address}"
 
 
 def search_words(query: str) -> tuple[str, ...]:
@@ -136,8 +142,9 @@ def _extract(raw: bytes) -> tuple[str, str, list[str]]:
         raise ResearchError("The selected PDF is corrupted or could not be extracted.") from exc
 
 
-_FIELDS = ",".join(Source.__dataclass_fields__)
-_JOIN_FIELDS = ",".join(f"s.{field}" for field in Source.__dataclass_fields__)
+_STORED_FIELDS = tuple(field for field in Source.__dataclass_fields__ if field != "provenance")
+_FIELDS = ",".join(_STORED_FIELDS)
+_JOIN_FIELDS = ",".join(f"s.{field}" for field in _STORED_FIELDS) + ",COALESCE(o.provenance,'')"
 
 
 class ResearchStore:
@@ -157,11 +164,16 @@ class ResearchStore:
             db.execute("""CREATE VIRTUAL TABLE IF NOT EXISTS passages USING fts5(
                 source_id UNINDEXED, page UNINDEXED, body, tokenize='unicode61'
             )""")
+            db.execute("""CREATE TABLE IF NOT EXISTS source_origins(
+                source_id TEXT PRIMARY KEY REFERENCES sources(id) ON DELETE CASCADE,
+                remote_key TEXT NOT NULL UNIQUE, provenance TEXT NOT NULL
+            )""")
 
     @contextmanager
     def _connect(self):
         with closing(sqlite3.connect(self.path, timeout=5)) as db:
             db.execute("PRAGMA secure_delete=ON")
+            db.execute("PRAGMA foreign_keys=ON")
             with db:
                 yield db
 
@@ -169,14 +181,40 @@ class ResearchStore:
         self, path: Path, *, title="", publisher="", component="", model="", revision=""
     ) -> Source:
         path = Path(path)
-        raw = _read_pdf(path)
+        return self.import_snapshot(
+            _read_pdf(path),
+            filename=path.name,
+            title=title,
+            publisher=publisher,
+            component=component,
+            model=model,
+            revision=revision,
+        )
+
+    def import_snapshot(
+        self,
+        raw: bytes,
+        *,
+        filename: str,
+        title="",
+        publisher="",
+        component="",
+        model="",
+        revision="",
+        origin=None,
+        sync_id="",
+    ) -> Source:
+        if not raw.startswith(b"%PDF-") or len(raw) > MAX_BYTES:
+            raise ResearchError("The selected source did not return a bounded PDF.")
+        if sync_id and not origin:
+            raise ResearchError("A remote source identity is required for synchronization.")
         digest = sha256(raw).hexdigest()
         pdf_title, author, pages = _extract(raw)
         source = Source(
-            str(uuid4()),
+            sync_id or str(uuid4()),
             digest,
-            _metadata(title) or pdf_title or _metadata(path.stem),
-            _metadata(path.name),
+            _metadata(title) or pdf_title or _metadata(Path(filename).stem),
+            _metadata(filename),
             _metadata(publisher),
             author,
             _metadata(component),
@@ -185,28 +223,48 @@ class ResearchStore:
             datetime.now(timezone.utc).isoformat(),
             len(pages),
             sum(bool(page) for page in pages),
-            "user-approved local reference",
+            "cached approved remote reference" if origin else "user-approved local reference",
+            json.dumps(origin) if origin else "",
         )
-        values = tuple(getattr(source, field) for field in Source.__dataclass_fields__)
+        values = tuple(getattr(source, field) for field in _STORED_FIELDS)
         try:
             with self._connect() as db:
+                if sync_id:
+                    db.execute("BEGIN IMMEDIATE")
+                    existing = db.execute(
+                        "SELECT remote_key FROM source_origins WHERE source_id=?", (sync_id,)
+                    ).fetchone()
+                    if not existing or existing[0] != origin["key"]:
+                        raise ResearchError(
+                            "The selected source does not match the synchronization target."
+                        )
+                    db.execute("DELETE FROM passages WHERE source_id=?", (sync_id,))
+                    db.execute("DELETE FROM sources WHERE id=?", (sync_id,))
                 db.execute(
                     f"INSERT INTO sources ({_FIELDS},original) VALUES ({','.join('?' for _ in (*values, raw))})",
                     (*values, raw),
                 )
+                if origin:
+                    db.execute(
+                        "INSERT INTO source_origins VALUES (?,?,?)",
+                        (source.id, origin["key"], source.provenance),
+                    )
                 db.executemany(
                     "INSERT INTO passages VALUES (?,?,?)",
                     ((source.id, number, page) for number, page in enumerate(pages, 1)),
                 )
         except sqlite3.IntegrityError as exc:
-            raise ResearchError("This exact PDF is already in the local library.") from exc
+            raise ResearchError(
+                "This document or its remote source is already in the local library."
+            ) from exc
         return source
 
     def list_sources(self) -> tuple[Source, ...]:
         with self._connect() as db:
             return tuple(
                 Source(*row)
-                for row in db.execute(f"SELECT {_FIELDS} FROM sources ORDER BY imported_at DESC")
+                for row in db.execute(f"""SELECT {_JOIN_FIELDS} FROM sources s
+                    LEFT JOIN source_origins o ON o.source_id=s.id ORDER BY imported_at DESC""")
             )
 
     def original(self, source_id: str) -> bytes | None:
@@ -257,7 +315,8 @@ class ResearchStore:
         with self._connect() as db:
             rows = db.execute(
                 f"""SELECT {_JOIN_FIELDS},p.page,p.body FROM passages p
-                JOIN sources s ON s.id=p.source_id WHERE {where}
+                JOIN sources s ON s.id=p.source_id
+                LEFT JOIN source_origins o ON o.source_id=s.id WHERE {where}
                 ORDER BY {ordering} s.imported_at DESC,p.page LIMIT 8""",
                 params,
             ).fetchall()

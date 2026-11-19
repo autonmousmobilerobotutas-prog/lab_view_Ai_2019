@@ -22,7 +22,7 @@ def test_component_opens_linked_pdf_and_explains_scanned_page(make_window, tmp_p
     window.research_panel.explain_button.click()
     assert "no extractable text" in window.research_panel.answer.toPlainText()
     window.research_panel.original_button.click()
-    preview = window.research_panel.findChild(QDialog)
+    preview = window.research_panel.findChild(QDialog, "pdfPreview")
     assert preview is not None and preview.isVisible()
     assert preview.windowTitle() == "manual"
     preview.close()
