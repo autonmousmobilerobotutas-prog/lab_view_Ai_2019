@@ -132,6 +132,9 @@ class ComponentExplorer(QWidget):
         self.pinout_button = QPushButton("View pinout")
         self.pinout_button.clicked.connect(self._pinout)
         actions.addWidget(self.pinout_button)
+        self.cad_button = QPushButton("View 3D model")
+        self.cad_button.clicked.connect(self._cad)
+        actions.addWidget(self.cad_button)
         actions.addWidget(self.compare_button)
         actions.addStretch()
         layout.addLayout(actions)
@@ -182,6 +185,7 @@ class ComponentExplorer(QWidget):
     def _show(self, item, previous=None):
         self.ask_button.setEnabled(item is not None)
         self.compare_button.setEnabled(item is not None)
+        self.cad_button.setEnabled(item is not None)
         identifier = item.data(Qt.ItemDataRole.UserRole) if item else None
         self.pinout_button.setVisible(identifier in CONNECTORS)
         if item is None:
@@ -218,7 +222,7 @@ class ComponentExplorer(QWidget):
         blocks.append(f"<h3>Next engineering action</h3><p>{escape(record['next_action'])}</p>")
         if identifier not in CONNECTORS:
             blocks.append("<p>Approved pinout unavailable for this component.</p>")
-        blocks.append("<p>Interactive 3D model unavailable in this workspace.</p>")
+        blocks.append("<p>Open the 3D explorer to import an authorized local model.</p>")
         blocks.append("<h3>Datasheets and references</h3>")
         for source_id in source_ids:
             source = self.sources[source_id]
@@ -238,6 +242,31 @@ class ComponentExplorer(QWidget):
             identifier = item.data(Qt.ItemDataRole.UserRole)
             if identifier in CONNECTORS:
                 PinoutViewer(identifier, self).show()
+
+    def _cad(self):
+        from labview_ai.ui.cad_explorer import CadExplorer
+
+        item = self.cards.currentItem()
+        if not item:
+            return
+        identifier = item.data(Qt.ItemDataRole.UserRole)
+        existing = self.findChild(CadExplorer)
+        if existing:
+            existing.component.setCurrentIndex(existing.component.findData(identifier))
+            existing.show()
+            existing.raise_()
+            return
+        names = {key: record["name"] for key, record in self.components.items()}
+        viewer = CadExplorer(identifier, names[identifier], self, components=names)
+        viewer.component_requested.connect(lambda key: self._open_from_cad(viewer, key))
+        viewer.show()
+
+    def _open_from_cad(self, viewer, identifier):
+        self.search.clear()
+        self.category.setCurrentIndex(0)
+        self.evidence.setCurrentIndex(0)
+        self.select_component(identifier)
+        viewer.hide()
 
     def _compare(self):
         selected = self.cards.currentItem().data(Qt.ItemDataRole.UserRole)
