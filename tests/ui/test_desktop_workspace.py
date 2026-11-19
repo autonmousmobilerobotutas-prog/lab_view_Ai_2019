@@ -50,7 +50,7 @@ def test_failed_replan_cannot_build_previous_candidate(make_window):
 def test_workspace_exposes_component_layout_and_history_pages(make_window):
     window = make_window()
     titles = [window.workspace_tabs.tabText(i) for i in range(window.workspace_tabs.count())]
-    assert titles == ["Assistant", "Components", "Layout", "History", "Overview"]
+    assert titles == ["Assistant", "Components", "Layout", "History", "Overview", "Research & Sources"]
     assert window.inspector_tabs.count() == 2
 
 

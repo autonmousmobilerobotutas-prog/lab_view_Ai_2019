@@ -48,6 +48,20 @@ python -m labview_ai.robot ask "What is the status of my robot?"
 
 ## Grounded engineering answers
 
+For local manufacturer PDFs, open **Research & Sources**, select an approved
+file, and enter publisher, model and revision only when the document
+supports them. Link a kit component to make the PDF available through
+**Components → Local datasheets**. Search within the source library, open
+the original page preview, or choose **Explain this section**. In Assistant,
+use **Ask robot** with a prompt such as `Research: myRIO-1900 rev 376047C power
+supply voltage range`. The PDF must already be imported.
+
+The app stores PDF copies and search data in its private local data directory.
+Remove a source in the library to remove its stored copy and index without
+changing the original file. PDF citations use 1-based file page numbers,
+which may differ from printed page labels. Image-only pages can be previewed
+and have no searchable text until a text-bearing copy is supplied.
+
 Milestone 2A adds a validated, packaged claim registry at
 [`src/labview_ai/robot/knowledge_claims.json`](../../src/labview_ai/robot/knowledge_claims.json).
 It records source IDs, evidence levels, applicability conditions, compatibility
