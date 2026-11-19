@@ -17,6 +17,7 @@ from PySide6.QtWidgets import (
     QListWidgetItem,
     QPlainTextEdit,
     QPushButton,
+    QTabWidget,
     QTreeWidget,
     QTreeWidgetItem,
     QVBoxLayout,
@@ -131,9 +132,11 @@ class BuildPanel(QWidget):
         layout.setContentsMargins(4, 4, 4, 4)
         layout.addWidget(target_box)
         layout.addWidget(status_box)
-        layout.addWidget(ladder_box, stretch=1)
-        layout.addWidget(artifact_box)
-        layout.addWidget(diag_box, stretch=1)
+        tabs = QTabWidget(self)
+        tabs.addTab(ladder_box, "Evidence")
+        tabs.addTab(artifact_box, "Files")
+        tabs.addTab(diag_box, "Diagnostics")
+        layout.addWidget(tabs, stretch=1)
         layout.addLayout(action_row)
 
         self.set_target("host")

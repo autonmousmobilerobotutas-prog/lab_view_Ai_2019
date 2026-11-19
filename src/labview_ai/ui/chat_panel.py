@@ -44,6 +44,7 @@ class ChatPanel(QWidget):
     robotQuestionRequested = Signal()
     approveRequested = Signal()
     reviseRequested = Signal()
+    messageAppended = Signal(str, str)
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -79,7 +80,7 @@ class ChatPanel(QWidget):
         )
         self.prompt_edit.setFixedHeight(88)
 
-        self.plan_button = QPushButton("Plan (Ctrl+Enter)", self)
+        self.plan_button = QPushButton("Plan VI", self)
         self.plan_button.setAccessibleName("Plan button")
         self.plan_button.setAccessibleDescription(
             "Send the prompt to the planner. This never starts a build."
@@ -87,6 +88,7 @@ class ChatPanel(QWidget):
         self.plan_button.setDefault(False)
 
         self.ask_robot_button = QPushButton("Ask robot", self)
+        self.ask_robot_button.setObjectName("primary")
         self.ask_robot_button.setAccessibleName("Ask robot knowledge question")
         self.ask_robot_button.setAccessibleDescription(
             "Read-only question answering from local kit metadata; never runs LabVIEW or motors."
@@ -96,9 +98,9 @@ class ChatPanel(QWidget):
         self.clear_button.setAccessibleName("Clear transcript button")
 
         prompt_row = QHBoxLayout()
-        prompt_row.addWidget(self.prompt_edit, stretch=1)
-        prompt_row.addWidget(self.plan_button)
         prompt_row.addWidget(self.ask_robot_button)
+        prompt_row.addWidget(self.plan_button)
+        prompt_row.addStretch(1)
         prompt_row.addWidget(self.clear_button)
 
         # --- plan review ------------------------------------------------------
@@ -129,7 +131,7 @@ class ChatPanel(QWidget):
         self.provenance_label.setAccessibleName("Plan provenance")
 
         self.reviewed_checkbox = QCheckBox(
-            "I reviewed this plan and approve requesting a build", self
+            "I reviewed and approve this plan", self
         )
         self.reviewed_checkbox.setAccessibleName("Plan approval confirmation")
         self.reviewed_checkbox.setAccessibleDescription(
@@ -137,7 +139,8 @@ class ChatPanel(QWidget):
         )
         self.reviewed_checkbox.setEnabled(False)
 
-        self.approve_button = QPushButton("Approve and request build (Ctrl+Shift+Enter)", self)
+        self.approve_button = QPushButton("Approve and build", self)
+        self.approve_button.setToolTip("Ctrl+Shift+Enter")
         self.approve_button.setAccessibleName("Approve and build button")
         self.approve_button.setAccessibleDescription(
             "Sends the approved spec to the builder. Only enabled for a valid plan "
@@ -153,7 +156,6 @@ class ChatPanel(QWidget):
         self.revise_button.setEnabled(False)
 
         action_row = QHBoxLayout()
-        action_row.addWidget(self.reviewed_checkbox, stretch=1)
         action_row.addWidget(self.approve_button)
         action_row.addWidget(self.revise_button)
 
@@ -163,6 +165,7 @@ class ChatPanel(QWidget):
         review_layout.addWidget(QLabel("Diagnostics:", self.review_group))
         review_layout.addWidget(self.diagnostics_list)
         review_layout.addWidget(self.provenance_label)
+        review_layout.addWidget(self.reviewed_checkbox)
         review_layout.addLayout(action_row)
 
         # --- assembly ---------------------------------------------------------
@@ -170,6 +173,7 @@ class ChatPanel(QWidget):
         layout.setContentsMargins(4, 4, 4, 4)
         layout.addWidget(self.banner)
         layout.addWidget(self.transcript, stretch=2)
+        layout.addWidget(self.prompt_edit)
         layout.addLayout(prompt_row)
         layout.addWidget(self.review_group, stretch=3)
 
@@ -196,7 +200,7 @@ class ChatPanel(QWidget):
         self._refresh_approval()
 
     # --- transcript ----------------------------------------------------------
-    def append_message(self, role: str, text: str) -> None:
+    def append_message(self, role: str, text: str, *, persist: bool = True) -> None:
         prefix = ROLE_PREFIX.get(role, f"[{role}]")
         body = str(text)
         if looks_like_reference(body):
@@ -205,6 +209,8 @@ class ChatPanel(QWidget):
         item.setFlags(item.flags() & ~Qt.ItemFlag.ItemIsSelectable)
         self.transcript.addItem(item)
         self.transcript.scrollToBottom()
+        if persist:
+            self.messageAppended.emit(role, str(text))
 
     def set_banner(self, text: str) -> None:
         self.banner.setText(text)
