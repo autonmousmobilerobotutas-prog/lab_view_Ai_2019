@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+import platform
 import subprocess
 import sys
 from pathlib import Path
@@ -19,6 +20,8 @@ def test_window_builds_three_panes_and_truthful_footer(make_window) -> None:
     assert "LabVIEW AI Copilot 2019" in window.windowTitle()
     assert isinstance(window.project_panel, ProjectPanel)
     assert window.chat_panel.isVisible()
+    assert window.inspector_tabs.indexOf(window.build_panel) == 1
+    window.inspector_tabs.setCurrentWidget(window.build_panel)
     assert window.build_panel.isVisible()
     assert "Build-only" in SAFETY_FOOTER
     assert "no .vi file" in window.footer_label.text()
@@ -51,7 +54,7 @@ def test_cli_smoke_entry_starts_and_exits_zero() -> None:
     assert proc.returncode == 0, proc.stderr
     assert "SMOKE_OK" in proc.stdout
     assert "target=host" in proc.stdout
-    assert "capability=Linux:False" in proc.stdout
+    assert f"capability={platform.system()}:False" in proc.stdout
 
 
 def test_load_ports_returns_protocol_shaped_objects() -> None:

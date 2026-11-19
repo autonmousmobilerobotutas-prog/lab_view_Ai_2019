@@ -12,6 +12,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Mapping
 
+from labview_ai import resources
+
 from .errors import SpecValidationError
 from .registry import (
     BUILDER_SUPPORTED_TARGETS,
@@ -50,6 +52,9 @@ class SpecValidation:
 def default_schema_path() -> Path | None:
     """Find the frozen schema relative to an editable or installed package."""
 
+    packaged = Path(resources.__file__).parent / "vi-spec.v1.schema.json"
+    if packaged.is_file():
+        return packaged
     for parent in Path(__file__).resolve().parents:
         candidate = parent / SCHEMA_RELATIVE
         if candidate.is_file():

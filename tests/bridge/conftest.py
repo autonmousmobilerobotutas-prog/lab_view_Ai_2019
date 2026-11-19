@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import copy
 import json
+import os
 from pathlib import Path
 from typing import Any
 
@@ -63,3 +64,16 @@ class FakeClock:
 @pytest.fixture
 def fake_clock() -> FakeClock:
     return FakeClock()
+
+
+@pytest.fixture
+def make_symlink():
+    """Skip only when this Windows account cannot create symlinks."""
+    def create(target, link):
+        try:
+            os.symlink(target, link, target_is_directory=Path(target).is_dir())
+        except OSError as exc:
+            if os.name == "nt" and exc.winerror == 1314:
+                pytest.skip("Windows symlink privilege unavailable; run in symlink-enabled CI")
+            raise
+    return create

@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import hashlib
-import os
 from pathlib import Path
 
 import pytest
@@ -49,12 +48,12 @@ def test_job_id_cannot_be_used_as_a_path(layout: WorkspaceLayout) -> None:
         layout.result_path("not-a-uuid")
 
 
-def test_symlink_out_of_workspace_is_rejected(layout: WorkspaceLayout, tmp_path: Path) -> None:
+def test_symlink_out_of_workspace_is_rejected(layout: WorkspaceLayout, tmp_path: Path, make_symlink) -> None:
     outside = tmp_path / "outside"
     outside.mkdir()
     (outside / "secret.json").write_text("{}", encoding="utf-8")
     link = layout.root / "link"
-    os.symlink(outside, link)
+    make_symlink(outside, link)
 
     with pytest.raises(UnsafePathError):
         layout.path_for("link/secret.json")
@@ -64,21 +63,22 @@ def test_symlink_out_of_workspace_is_rejected(layout: WorkspaceLayout, tmp_path:
 
 def test_symlink_inside_workspace_is_also_not_followed(
     layout: WorkspaceLayout,
+    make_symlink,
 ) -> None:
     target = layout.ensure_dir("requests")
     link = layout.root / "alias"
-    os.symlink(target, link)
+    make_symlink(target, link)
 
     with pytest.raises(UnsafePathError):
         layout.path_for("alias/job.json")
 
 
-def test_symlinked_manifest_write_is_rejected(layout: WorkspaceLayout, tmp_path: Path) -> None:
+def test_symlinked_manifest_write_is_rejected(layout: WorkspaceLayout, tmp_path: Path, make_symlink) -> None:
     outside = tmp_path / "outside.json"
     outside.write_text("original", encoding="utf-8")
     (layout.root / "requests").mkdir()
     link = layout.root / "requests" / "job.json"
-    os.symlink(outside, link)
+    make_symlink(outside, link)
 
     with pytest.raises(UnsafePathError):
         layout.write_json("requests/job.json", {"overwrite": True}, replace=True)
@@ -122,10 +122,10 @@ def test_relative_to_workspace_rejects_outside_path(
         layout.relative_to_workspace(tmp_path / "elsewhere.json")
 
 
-def test_workspace_root_is_resolved(tmp_path: Path) -> None:
+def test_workspace_root_is_resolved(tmp_path: Path, make_symlink) -> None:
     root = tmp_path / "workspace"
     root.mkdir()
     alias = tmp_path / "alias"
-    os.symlink(root, alias)
+    make_symlink(root, alias)
     layout = WorkspaceLayout(alias)
     assert layout.root == root.resolve()

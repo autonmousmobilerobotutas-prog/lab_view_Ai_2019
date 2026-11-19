@@ -1,0 +1,183 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/robot-layout-concept.v1.schema.json",
+  "title": "Proposed conceptual robot placement — never an approved CAD/power drawing",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "as_of",
+    "status",
+    "coordinate_frame",
+    "geometry",
+    "sources",
+    "placement_concepts",
+    "constraints",
+    "release_gate"
+  ],
+  "additionalProperties": true,
+  "properties": {
+    "schema_version": {
+      "const": "robot-layout-concept/v1"
+    },
+    "as_of": {
+      "type": "string",
+      "format": "date"
+    },
+    "status": {
+      "const": "CONCEPT_NOT_MEASURED_OR_APPROVED"
+    },
+    "design_name": {
+      "type": "string",
+      "minLength": 5
+    },
+    "coordinate_frame": {
+      "type": "object",
+      "required": [
+        "origin",
+        "x_axis",
+        "y_axis",
+        "z_axis",
+        "units",
+        "front_face_confirmed"
+      ],
+      "properties": {
+        "units": {
+          "const": "mm"
+        },
+        "front_face_confirmed": {
+          "type": "boolean"
+        }
+      }
+    },
+    "geometry": {
+      "type": "object",
+      "required": [
+        "reported_approx_dimensions_mm",
+        "usable_design_dimensions_mm",
+        "actual_wheel_centers_mm",
+        "wheel_radius_mm",
+        "mass_properties",
+        "measurement_status"
+      ],
+      "properties": {
+        "usable_design_dimensions_mm": {
+          "type": "null"
+        },
+        "actual_wheel_centers_mm": {
+          "type": "null"
+        },
+        "wheel_radius_mm": {
+          "type": "null"
+        },
+        "mass_properties": {
+          "type": "null"
+        },
+        "measurement_status": {
+          "const": "user_estimate_unverified"
+        }
+      }
+    },
+    "sources": {
+      "type": "object",
+      "minProperties": 2,
+      "additionalProperties": {
+        "type": "string",
+        "format": "uri"
+      }
+    },
+    "placement_concepts": {
+      "type": "array",
+      "minItems": 12,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "part_id",
+          "zone",
+          "measured_center_mm",
+          "constraints",
+          "evidence_status"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 2
+          },
+          "part_id": {
+            "type": "string",
+            "minLength": 2
+          },
+          "zone": {
+            "type": "string",
+            "minLength": 3
+          },
+          "measured_center_mm": {
+            "type": "null"
+          },
+          "constraints": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string"
+            }
+          },
+          "evidence_status": {
+            "type": "string",
+            "minLength": 3
+          }
+        }
+      }
+    },
+    "constraints": {
+      "type": "array",
+      "minItems": 8,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "severity",
+          "name",
+          "rule",
+          "requires",
+          "validation"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 2
+          },
+          "severity": {
+            "enum": [
+              "critical",
+              "high",
+              "medium",
+              "low"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "minLength": 3
+          },
+          "rule": {
+            "type": "string",
+            "minLength": 5
+          },
+          "requires": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string"
+            }
+          },
+          "validation": {
+            "type": "string",
+            "minLength": 4
+          }
+        }
+      }
+    },
+    "release_gate": {
+      "const": "M1_AND_E1_HUMAN_APPROVAL_REQUIRED_BEFORE_PHYSICAL_ACTUATION"
+    }
+  }
+}

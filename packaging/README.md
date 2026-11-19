@@ -32,9 +32,10 @@ QT_QPA_PLATFORM=offscreen .venv/bin/python -m labview_ai.ui --smoke
 .venv/bin/python -m pytest -q
 ~~~
 
-## Not yet validated (do not assume these work)
+## Validation status
 
-- No PyInstaller/Nuitka build has been executed or verified in this
-  repository yet; `windows.md` marks those steps as *experimental*.
-- No Windows packaging run has happened. Native VI generation requires Agent
-  B's LabVIEW 2019 M0 evidence first.
+- The Windows PyInstaller one-folder companion build was executed and verified
+  outside the source checkout on 2026-11-19; see `windows.md` for the command,
+  checks and remaining distribution-license item.
+- Native VI generation is still unverified and requires LabVIEW 2019 M0
+  evidence. A working desktop package is not evidence of native VI generation.

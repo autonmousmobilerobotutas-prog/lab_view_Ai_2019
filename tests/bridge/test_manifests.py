@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import copy
 import json
-import os
 from pathlib import Path
 
 import pytest
@@ -128,14 +127,15 @@ def test_persisted_spec_tampering_is_detected(queue: JobQueue, layout, add_spec)
 
 
 def test_persisted_spec_symlink_is_rejected(
-    queue: JobQueue, layout, add_spec, tmp_path: Path
+    queue: JobQueue, layout, add_spec, tmp_path: Path,
+    make_symlink,
 ) -> None:
     enqueued = _enqueue(queue, add_spec)
     spec = layout.root / f"requests/{enqueued.job_id}/spec.json"
     spec.unlink()
     outside = tmp_path / "evil-spec.json"
     outside.write_text(json.dumps(add_spec), encoding="utf-8")
-    os.symlink(outside, spec)
+    make_symlink(outside, spec)
 
     with pytest.raises((UnsafePathError, JobValidationError)):
         queue.load_queued(enqueued.job_id)

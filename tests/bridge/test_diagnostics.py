@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import os
 
 from labview_ai.bridge.adapter import AdapterResult
 from labview_ai.bridge.diagnostics import (
@@ -85,7 +86,9 @@ def test_log_is_json_lines_and_redacted(tmp_path) -> None:
     assert payload["token"] == REDACTED
     assert "hunter2" not in line
     assert "abc123secret" not in line
-    assert path.stat().st_mode & 0o777 == 0o600
+    # Windows chmod does not implement POSIX owner/group permission bits.
+    if os.name != "nt":
+        assert path.stat().st_mode & 0o777 == 0o600
 
 
 def test_log_rotates_at_size_limit(tmp_path) -> None:

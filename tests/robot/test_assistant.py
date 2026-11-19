@@ -55,3 +55,17 @@ def test_cli_status_and_ask(capsys) -> None:
     reply = json.loads(capsys.readouterr().out)
     assert reply["intent"] == "component_lookup"
     assert "myrio" in reply["components"]
+
+
+def test_cli_ask_uses_selected_custom_catalog(tmp_path, capsys) -> None:
+    from labview_ai.robot import load_catalog
+
+    catalog = load_catalog()
+    myrio = next(item for item in catalog["components"] if item["id"] == "myrio")
+    myrio["name"] = "Custom lab controller"
+    path = tmp_path / "custom-kit.json"
+    path.write_text(json.dumps(catalog), encoding="utf-8")
+
+    assert main(["--catalog", str(path), "ask", "myRIO"]) == 0
+    reply = json.loads(capsys.readouterr().out)
+    assert "Custom lab controller" in reply["answer"]

@@ -1,0 +1,422 @@
+{
+  "schema_version": "robot-layout-concept/v1",
+  "as_of": "2026-11-18",
+  "design_name": "Studica four-motor pick-and-carry — preliminary packaging",
+  "status": "CONCEPT_NOT_MEASURED_OR_APPROVED",
+  "coordinate_frame": {
+    "origin": "chassis_plan_center_lower_deck",
+    "x_axis": "+X to robot right when looking forward",
+    "y_axis": "+Y robot forward / pickup",
+    "z_axis": "+Z up",
+    "units": "mm",
+    "front_face_confirmed": false
+  },
+  "geometry": {
+    "reported_approx_dimensions_mm": {
+      "width": 280,
+      "length": 390,
+      "height": 410
+    },
+    "usable_design_dimensions_mm": null,
+    "actual_wheel_centers_mm": null,
+    "wheel_radius_mm": null,
+    "mass_properties": null,
+    "measurement_status": "user_estimate_unverified",
+    "warning": "Reported approximate dimensions are NOT permitted as a drilling/CAD manufacturing baseline"
+  },
+  "observed": {
+    "wheel_motor_count": 4,
+    "frame_type": "rectangular channel chassis with tall gantry",
+    "photo_date": "2026-11-04",
+    "physical_test_status": "not_verified"
+  },
+  "sources": {
+    "checkpoint": "https://docs.google.com/document/d/1O66LeV6Bhctu7GrHO441BVkYBLHAujx0-TFdT_HHoBE/edit",
+    "motor_spec": "https://drive.google.com/file/d/1Q8Zj7RRFsZTqPVGl4dABWW4FWiKRw9qg/view",
+    "motor_step": "https://drive.google.com/file/d/1JkUFu0zogGQ8VGWcXfOU8tTV6F98wKmw/view",
+    "mount_step": "https://drive.google.com/file/d/1n0f8Hcea9vqUbHeaGLBed2NGwHRO5gep/view",
+    "wheel_step": "https://drive.google.com/file/d/17fOq_WWq_zMrfwbg7NmtyGMpNODleBuP/view",
+    "gusset_step": "https://drive.google.com/file/d/1JF5I3BzCrGtglbp0TbyrUwkq0GSVO_nY/view",
+    "battery_step": "https://drive.google.com/file/d/1ZRS93rN2Z_1QeAebGE_J1Kdl8-BwPIjE/view",
+    "myrio_step": "https://drive.google.com/file/d/1TYw3aEu7AzsGssagMSI4OHfs1y3kfRyx/view",
+    "md2_datasheet": "https://drive.google.com/file/d/1PYLAjU_R5i64aLm-qFuG2-J5JLqNSj5E/view"
+  },
+  "placement_concepts": [
+    {
+      "id": "FL",
+      "part_id": "drive_motors",
+      "qty": 1,
+      "zone": "front_left_chassis_corner",
+      "measured_center_mm": null,
+      "proposed_mount": "structural_motor_plate_plus_verified_corner_bracing",
+      "constraints": [
+        "wheel_roll_envelope_clear",
+        "shaft_alignment",
+        "encoder_connector_access",
+        "bolts_accessible",
+        "not_solely_3d_printed"
+      ],
+      "evidence_status": "motor_observed_mount_details_unverified"
+    },
+    {
+      "id": "FR",
+      "part_id": "drive_motors",
+      "qty": 1,
+      "zone": "front_right_chassis_corner",
+      "measured_center_mm": null,
+      "proposed_mount": "structural_motor_plate_plus_verified_corner_bracing",
+      "constraints": [
+        "wheel_roll_envelope_clear",
+        "shaft_alignment",
+        "encoder_connector_access",
+        "bolts_accessible",
+        "not_solely_3d_printed"
+      ],
+      "evidence_status": "motor_observed_mount_details_unverified"
+    },
+    {
+      "id": "RL",
+      "part_id": "drive_motors",
+      "qty": 1,
+      "zone": "rear_left_chassis_corner",
+      "measured_center_mm": null,
+      "proposed_mount": "structural_motor_plate_plus_verified_corner_bracing",
+      "constraints": [
+        "wheel_roll_envelope_clear",
+        "shaft_alignment",
+        "encoder_connector_access",
+        "bolts_accessible",
+        "not_solely_3d_printed"
+      ],
+      "evidence_status": "motor_observed_mount_details_unverified"
+    },
+    {
+      "id": "RR",
+      "part_id": "drive_motors",
+      "qty": 1,
+      "zone": "rear_right_chassis_corner",
+      "measured_center_mm": null,
+      "proposed_mount": "structural_motor_plate_plus_verified_corner_bracing",
+      "constraints": [
+        "wheel_roll_envelope_clear",
+        "shaft_alignment",
+        "encoder_connector_access",
+        "bolts_accessible",
+        "not_solely_3d_printed"
+      ],
+      "evidence_status": "motor_observed_mount_details_unverified"
+    },
+    {
+      "id": "BATTERY",
+      "part_id": "power_12v",
+      "qty": 1,
+      "zone": "lowest_practical_central_protected_deck",
+      "measured_center_mm": null,
+      "constraints": [
+        "secure_retention",
+        "independent_disconnect_accessible",
+        "protected_wiring",
+        "no_wheel_strike",
+        "no_gripper_strike",
+        "confirm_chemistry_and_connector"
+      ],
+      "evidence_status": "battery_reported_not_installed_verified"
+    },
+    {
+      "id": "CONTROL",
+      "part_id": "myrio",
+      "qty": 1,
+      "zone": "protected_removable_service_deck",
+      "measured_center_mm": null,
+      "constraints": [
+        "MXP_A_B_access",
+        "USB_access",
+        "ventilation",
+        "service_removal",
+        "separate_moving_part_clearance"
+      ],
+      "evidence_status": "controller_reported_not_installed_verified"
+    },
+    {
+      "id": "MD2_A",
+      "part_id": "md2",
+      "qty": 1,
+      "zone": "protected_ventilated_service_deck_near_myrio",
+      "measured_center_mm": null,
+      "constraints": [
+        "J7_mtr_power_access",
+        "MXP_fit_without_strain",
+        "motor_cable_clearance",
+        "thermal_ventilation",
+        "board_count_check"
+      ],
+      "evidence_status": "md2_board_reported_revision_unknown"
+    },
+    {
+      "id": "DRIVER_OPTION",
+      "part_id": "vnh5019",
+      "qty": null,
+      "zone": "TBD_after_board_identity",
+      "measured_center_mm": null,
+      "constraints": [
+        "do_not_double_count_MD2_ICs",
+        "confirm_separate_driver_board",
+        "assess_four_motor_channels"
+      ],
+      "evidence_status": "unknown_board_identity"
+    },
+    {
+      "id": "IMU",
+      "part_id": "imu_navx",
+      "qty": 1,
+      "zone": "rigid_center_region_clear_of_motors_and_high_current_wiring",
+      "measured_center_mm": null,
+      "constraints": [
+        "axis_marking",
+        "known_base_link_transform",
+        "magnetic_interference_survey",
+        "I2C_or_USB_verified"
+      ],
+      "evidence_status": "sensor_reported"
+    },
+    {
+      "id": "CAMERA",
+      "part_id": "webcam",
+      "qty": 1,
+      "zone": "front_adjustable_rigid_mount",
+      "measured_center_mm": null,
+      "constraints": [
+        "pickup_FOV",
+        "avoid_arm_occlusion",
+        "protected_USB_loop",
+        "camera_calibration"
+      ],
+      "evidence_status": "reported_model_unknown"
+    },
+    {
+      "id": "ULTRASONIC",
+      "part_id": "ultrasonic",
+      "qty": null,
+      "zone": "forward_obstacle_detection_mount",
+      "measured_center_mm": null,
+      "constraints": [
+        "target_height",
+        "echo_bounce_reflections",
+        "correct_level_and_timing"
+      ],
+      "evidence_status": "model_unknown"
+    },
+    {
+      "id": "INFRARED",
+      "part_id": "infrared",
+      "qty": null,
+      "zone": "forward_or_low_field_range_as_calibration_requires",
+      "measured_center_mm": null,
+      "constraints": [
+        "avoid_analog_AI0_conflict",
+        "range_FOV",
+        "mount_height"
+      ],
+      "evidence_status": "model_unknown"
+    },
+    {
+      "id": "UPRIGHT",
+      "part_id": "upright_frame",
+      "qty": 1,
+      "zone": "cross_member_supported_braced_manipulator_zone",
+      "measured_center_mm": null,
+      "constraints": [
+        "strength",
+        "tip_margin",
+        "lift_guide_alignment",
+        "actuation_unknown",
+        "no_camera_collision"
+      ],
+      "evidence_status": "frame_observed_lift_not_verified"
+    },
+    {
+      "id": "GRIPPER",
+      "part_id": "gripper",
+      "qty": null,
+      "zone": "front_reach_volume_from_upright",
+      "measured_center_mm": null,
+      "constraints": [
+        "payload_unknown",
+        "end_stops",
+        "reach_check",
+        "grip_confirm"
+      ],
+      "evidence_status": "planned"
+    },
+    {
+      "id": "PI_OPTION",
+      "part_id": "raspberry_pi_5",
+      "qty": null,
+      "zone": "optional_upper_electronics_mount",
+      "measured_center_mm": null,
+      "constraints": [
+        "not_acquired_confirmed",
+        "regulator_cooling",
+        "mount_space",
+        "service_access"
+      ],
+      "evidence_status": "proposed"
+    },
+    {
+      "id": "SCAN_OPTION",
+      "part_id": "lidar",
+      "qty": null,
+      "zone": "optional_clear_2d_scan_plane",
+      "measured_center_mm": null,
+      "constraints": [
+        "not_acquired_confirmed",
+        "LaserScan_source_compatibility",
+        "TF_mount_transform"
+      ],
+      "evidence_status": "proposed"
+    }
+  ],
+  "constraints": [
+    {
+      "id": "C01",
+      "severity": "critical",
+      "name": "battery_center_of_mass",
+      "rule": "center_of_mass_projection_inside_wheel_support_polygon_with_reviewed_dynamic_margin",
+      "requires": [
+        "measured_all_masses",
+        "measured_centers",
+        "worst_case_gripper_load",
+        "real_wheel_support_polygon"
+      ],
+      "validation": "blocked_unknown_measurements"
+    },
+    {
+      "id": "C02",
+      "severity": "critical",
+      "name": "mechanical_wheel_clearance",
+      "rule": "all_wheel_hub_roller_encoder_wire_sweeps_clear_frame_battery_and_gripper",
+      "requires": [
+        "actual_CAD_or_measured_swept_volumes"
+      ],
+      "validation": "blocked_unknown_dimensions"
+    },
+    {
+      "id": "C03",
+      "severity": "critical",
+      "name": "motor_bracket_integrity",
+      "rule": "brackets_react_traction_torque_into_frame_without_unrated_printed_load_support",
+      "requires": [
+        "real_motor_pattern",
+        "bracket_material_thickness",
+        "load_cases",
+        "fastener_spec"
+      ],
+      "validation": "blocked_unknown_mount_details"
+    },
+    {
+      "id": "C04",
+      "severity": "critical",
+      "name": "power_and_stop",
+      "rule": "approved_source_protection_and_independent_motor_disable_before_motion",
+      "requires": [
+        "battery_spec",
+        "driver_board_count",
+        "reviewed_power_schematic",
+        "physical_disconnect_test"
+      ],
+      "validation": "blocked_no_evidence"
+    },
+    {
+      "id": "C05",
+      "severity": "high",
+      "name": "four_channel_drive",
+      "rule": "four_motors_need_four_verified_individually_controlled_outputs",
+      "requires": [
+        "two_driver_board_photos_or_four_channel_verified_device"
+      ],
+      "validation": "blocked_unknown_hardware"
+    },
+    {
+      "id": "C06",
+      "severity": "high",
+      "name": "omni_kinematics",
+      "rule": "measure_each_wheel_traction_roller_orientation_for_full_rank_jacobian",
+      "requires": [
+        "motor_wheel_axes",
+        "wheel_radius",
+        "wheel_centers"
+      ],
+      "validation": "blocked_geometry_unknown"
+    },
+    {
+      "id": "C07",
+      "severity": "high",
+      "name": "sensor_visibility",
+      "rule": "camera_and_range_sensors_keep_operational_field_of_view_through_arm_travel",
+      "requires": [
+        "camera_extrinsics",
+        "arm_reach",
+        "camera_FOV"
+      ],
+      "validation": "blocked_unknown_dims"
+    },
+    {
+      "id": "C08",
+      "severity": "high",
+      "name": "myrio_access",
+      "rule": "MXP_A_B_USBand_power_access_serviceable_and_strain_relieved",
+      "requires": [
+        "physical_myrio_CAD",
+        "actual_MD2_position"
+      ],
+      "validation": "proposed"
+    },
+    {
+      "id": "C09",
+      "severity": "high",
+      "name": "MD2_analog_ownership",
+      "rule": "AI0_AI1_single_owner_per_port_and_jumper_state_reviewed",
+      "requires": [
+        "board_revision",
+        "pin_ledger",
+        "jumper_photos"
+      ],
+      "validation": "blocked_no_pin_map"
+    },
+    {
+      "id": "C10",
+      "severity": "high",
+      "name": "upright_stiffness",
+      "rule": "upright_braced_with_cable_and_payload_compatibility",
+      "requires": [
+        "tube_model",
+        "joint_fastener_data",
+        "actual_lift_load"
+      ],
+      "validation": "blocked_unknown"
+    },
+    {
+      "id": "C11",
+      "severity": "medium",
+      "name": "human_serviceability",
+      "rule": "battery_and_wheels_removable_without_disassembling_active_lift",
+      "requires": [
+        "full_assembly_CAD",
+        "hardware_maintenance_trial"
+      ],
+      "validation": "proposed"
+    }
+  ],
+  "design_assumptions_not_verified": [
+    "front_of_robot_provisional",
+    "battery_installed_unknown",
+    "MD2_second_board_unknown",
+    "exact_motor_mount_unknown",
+    "current_sensor_pin_allocation_unknown",
+    "lift_actuator_unknown",
+    "four_omni_holonomic_not_proven",
+    "Pi_5_not_confirmed",
+    "2D_LiDAR_not_confirmed"
+  ],
+  "release_gate": "M1_AND_E1_HUMAN_APPROVAL_REQUIRED_BEFORE_PHYSICAL_ACTUATION"
+}

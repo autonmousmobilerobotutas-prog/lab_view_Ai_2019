@@ -1,8 +1,9 @@
 """Deterministic fixture planner implementing the frozen PlannerPort."""
 from labview_ai.contracts import GenerationRequest, PlanResult
+from labview_ai.resources import load_json
 
 from .registry import REVISION
-from .validation import ROOT, SpecError, validate_spec
+from .validation import SpecError, validate_spec
 
 PROMPTS = frozenset({
     'create add vi',
@@ -32,7 +33,7 @@ class OfflinePlanner:
         if diagnostic := check_request(request):
             return PlanResult('blocked', diagnostics=(diagnostic,))
         try:
-            spec = validate_spec((ROOT / 'examples/add-two-numbers.v1.json').read_text('utf-8'))
+            spec = validate_spec(load_json('add-two-numbers.v1.json'))
         except OSError:
             return PlanResult('blocked', diagnostics=('FIXTURE_UNAVAILABLE: Restore canonical Add fixture.',))
         except SpecError as exc:
