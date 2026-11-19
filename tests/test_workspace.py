@@ -63,6 +63,25 @@ def test_latest_activity_orders_recent_sessions(tmp_path):
     assert store.list_sessions(limit=1)[0].id == first
 
 
+def test_recent_history_orders_writes_at_identical_clock_times(tmp_path, monkeypatch):
+    from datetime import datetime, timezone
+
+    from labview_ai import workspace
+
+    class FixedClock(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return cls(2026, 11, 19, tzinfo=timezone.utc)
+
+    monkeypatch.setattr(workspace, "datetime", FixedClock)
+    history = workspace.SessionStore(tmp_path / "history.db")
+    first = history.create_session("First")
+    second = history.create_session("Second")
+    assert history.list_sessions(limit=1)[0].id == second
+    history.append_message(first, "user", "Latest activity")
+    assert history.list_sessions(limit=1)[0].id == first
+
+
 def test_foreign_database_is_not_silently_reinitialized(tmp_path):
     import sqlite3
 

@@ -73,6 +73,29 @@ python -m pip install pyinstaller      # local only; not a project dependency
 python scripts/build_windows.py
 ~~~
 
+For an internal bundle with STEP conversion, use a 64-bit Windows Python
+environment with the `cad` extra installed.
+
+~~~powershell
+python -m pip install -e ".[ui,cad]"
+python scripts/build_windows.py --with-step
+~~~
+
+The default bundle supports local STL and triangulated OBJ. The STEP variant
+also bundles the Open Cascade runtime. Both variants accept geometry selected
+by the user and ship without private CAD or project files. Review the
+third-party distribution terms for each bundled runtime before sharing.
+
+To validate a copied bundle on Windows with an approved local CAD file:
+
+~~~powershell
+.\RobotEngineeringAssistant.exe --verify-workspace "C:\Temp\RobotVerify" --verify-cad "C:\Approved\part.step"
+~~~
+
+The verification mode uses temporary settings and history. It exercises
+component lookup, the MD2 pinout, chat history, and CAD when supplied, and
+writes screenshots and a result file to the specified folder.
+
 The script creates the one-folder release at
 `dist\windows\RobotEngineeringAssistant\`. Keep the executable beside its
 `_internal` directory. The build runs PyInstaller with a controlled `PATH` so

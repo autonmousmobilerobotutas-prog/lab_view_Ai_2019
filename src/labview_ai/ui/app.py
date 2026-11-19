@@ -16,6 +16,8 @@ import sys
 import time
 import traceback
 from collections.abc import Sequence
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
 
 def _install_excepthook(*, show_dialog: bool) -> None:
@@ -59,6 +61,10 @@ def _build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="do not probe the local Ollama endpoint on startup",
     )
+    parser.add_argument("--verify-workspace", type=Path, metavar="OUTPUT_DIR",
+                        help="run an offline packaged workspace check and save screenshots")
+    parser.add_argument("--verify-cad", type=Path, metavar="MODEL",
+                        help="check a specific approved local model with --verify-workspace")
     return parser
 
 
@@ -77,9 +83,21 @@ def run(argv: Sequence[str] | None = None) -> int:
     app.setOrganizationName("RobotEngineeringAssistant")
 
     offscreen = os.environ.get("QT_QPA_PLATFORM", "") == "offscreen"
-    _install_excepthook(show_dialog=not (args.smoke or offscreen))
+    _install_excepthook(show_dialog=not (args.smoke or args.verify_workspace or offscreen))
 
     from labview_ai.ui.main_window import MainWindow
+
+    if args.verify_workspace:
+        from labview_ai.ui.release_smoke import verify_workspace
+
+        with TemporaryDirectory(prefix="robot-release-check-") as temporary:
+            test_dir = Path(temporary)
+            window = MainWindow(
+                probe_on_start=False,
+                session_store=SessionStore(test_dir / "sessions.sqlite3"),
+                settings=QSettings(str(test_dir / "settings.ini"), QSettings.Format.IniFormat),
+            )
+            return verify_workspace(app, window, args.verify_workspace, args.verify_cad)
 
     probe_on_start = not (args.skip_probe or args.smoke)
     data_dir = user_data_path("RobotEngineeringAssistant", appauthor=False)
