@@ -28,6 +28,10 @@ def apply_theme(widget: QWidget, choice: str = "system") -> None:
         QPushButton:focus, QLineEdit:focus, QPlainTextEdit:focus {{ border: 2px solid #2478bd; }}
         QPushButton:disabled {{ color: {muted}; background: {bg}; }}
         QPushButton#primary {{ background: #2468ab; color: white; border-color: #2468ab; }}
+        QPushButton#engineeringCard {{ min-height: 62px; border-radius: 9px;
+            text-align: left; padding-left: 12px; font-weight: 600; }}
+        QTextBrowser {{ background: {surface}; border: 1px solid {border};
+            border-radius: 8px; padding: 10px; }}
         QGroupBox {{ border: 1px solid {border}; border-radius: 6px; margin-top: 12px;
             padding: 12px 4px 4px; font-weight: 600; }}
         QGroupBox::title {{ subcontrol-origin: margin; left: 8px; padding: 0 4px; }}

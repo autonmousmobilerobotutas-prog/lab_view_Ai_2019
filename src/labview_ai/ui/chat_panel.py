@@ -175,6 +175,17 @@ class ChatPanel(QWidget):
         layout.addWidget(self.transcript, stretch=2)
         layout.addWidget(self.prompt_edit)
         layout.addLayout(prompt_row)
+        self.technical_toggle = QPushButton("Technical Details", self)
+        self.technical_toggle.setCheckable(True)
+        self.technical_toggle.setEnabled(False)
+        self.technical_details = QPlainTextEdit(self)
+        self.technical_details.setReadOnly(True)
+        self.technical_details.setAccessibleName("Robot answer technical details")
+        self.technical_details.setMaximumHeight(170)
+        self.technical_details.hide()
+        self.technical_toggle.toggled.connect(self.technical_details.setVisible)
+        layout.addWidget(self.technical_toggle)
+        layout.addWidget(self.technical_details)
         layout.addWidget(self.review_group, stretch=3)
 
         # --- actions / shortcuts ---------------------------------------------
@@ -198,6 +209,11 @@ class ChatPanel(QWidget):
         self.revise_button.clicked.connect(self._revise)
 
         self._refresh_approval()
+
+    def set_technical_details(self, text: str) -> None:
+        self.technical_toggle.setChecked(False)
+        self.technical_details.setPlainText(text)
+        self.technical_toggle.setEnabled(bool(text))
 
     # --- transcript ----------------------------------------------------------
     def append_message(self, role: str, text: str, *, persist: bool = True) -> None:
