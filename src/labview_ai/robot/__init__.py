@@ -8,6 +8,7 @@ from .catalog import (
     status_summary,
     validate_catalog,
 )
+from .knowledge import load_knowledge, retrieve_claims, validate_knowledge
 
 __all__ = [
     "CatalogError",
@@ -16,6 +17,9 @@ __all__ = [
     "component_gaps",
     "find_components",
     "load_catalog",
+    "load_knowledge",
+    "retrieve_claims",
     "status_summary",
     "validate_catalog",
+    "validate_knowledge",
 ]
