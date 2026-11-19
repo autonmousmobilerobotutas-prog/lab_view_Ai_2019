@@ -2,7 +2,7 @@
 import sqlite3
 from contextlib import contextmanager
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from uuid import uuid4
 
@@ -46,10 +46,22 @@ class SessionStore:
     def create_session(self, title):
         if not isinstance(title, str) or not title.strip() or len(title) > 200:
             raise ValueError('Title must contain 1–200 characters')
-        ident, now = str(uuid4()), datetime.now(timezone.utc).isoformat()
+        ident = str(uuid4())
         with self._connect() as db:
+            now = self._next_activity_time(db)
             db.execute('INSERT INTO sessions VALUES (?,?,?,?)', (ident, title.strip(), now, now))
         return ident
+
+    @staticmethod
+    def _next_activity_time(db):
+        # Serialize writers so a Windows clock tie cannot put activity behind a
+        # stale session, even when two app windows share the database.
+        db.execute("BEGIN IMMEDIATE")
+        now = datetime.now(timezone.utc)
+        last = db.execute("SELECT MAX(updated_at) FROM sessions").fetchone()[0]
+        if last:
+            now = max(now, datetime.fromisoformat(last) + timedelta(microseconds=1))
+        return now.isoformat()
 
     def list_sessions(self, limit=50):
         if type(limit) is not int or not 1 <= limit <= 1000:
@@ -60,8 +72,8 @@ class SessionStore:
     def append_message(self, session_id, role, text):
         if role not in ('user', 'assistant', 'system') or not isinstance(text, str) or not text.strip() or len(text) > 65536:
             raise ValueError('Invalid message role or text (maximum 65536 characters)')
-        now = datetime.now(timezone.utc).isoformat()
         with self._connect() as db:
+            now = self._next_activity_time(db)
             if not db.execute('SELECT 1 FROM sessions WHERE id=?', (session_id,)).fetchone():
                 raise ValueError('Unknown session')
             db.execute('INSERT INTO messages(session_id,role,text,created_at) VALUES (?,?,?,?)', (session_id, role, text, now))

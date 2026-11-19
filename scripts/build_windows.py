@@ -1,4 +1,6 @@
 """Build the Windows one-folder app from a controlled dependency environment."""
+import argparse
+import importlib.util
 import os
 import subprocess
 import sys
@@ -25,6 +27,9 @@ def _build_environment() -> dict[str, str]:
 def main():
     if sys.platform != 'win32':
         raise SystemExit('Build the Windows executable on Windows.')
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--with-step", action="store_true", help="bundle the optional OCP converter")
+    args = parser.parse_args()
     command = [sys.executable, '-m', 'PyInstaller', '--noconfirm', '--clean', '--onedir',
                '--windowed', '--name', 'RobotEngineeringAssistant',
                '--paths', str(ROOT / 'src'), '--collect-submodules', 'labview_ai',
@@ -32,8 +37,22 @@ def main():
                '--copy-metadata', 'labview-ai-copilot-2019',
                '--distpath', str(ROOT / 'dist/windows'),
                '--workpath', str(ROOT / 'build/windows'),
-               '--specpath', str(ROOT / 'build'),
-               str(ROOT / 'packaging/pyinstaller/entry.py')]
+               '--specpath', str(ROOT / 'build')]
+    if args.with_step:
+        spec = importlib.util.find_spec("OCP")
+        if spec is None or not spec.origin:
+            raise SystemExit("Install the project's 'cad' extra before building with STEP support.")
+        libraries = Path(spec.origin).parent.parent / "cadquery_ocp_novtk.libs"
+        if not libraries.is_dir():
+            raise SystemExit("Expected the Windows cadquery-ocp-novtk wheel with bundled DLLs.")
+        command.extend([
+            "--collect-binaries", "OCP",
+            "--add-binary", f"{libraries / '*.dll'}:cadquery_ocp_novtk.libs",
+            "--copy-metadata", "cadquery-ocp-novtk",
+        ])
+    else:
+        command.extend(["--exclude-module", "OCP"])
+    command.append(str(ROOT / 'packaging/pyinstaller/entry.py'))
     subprocess.run(command, cwd=ROOT, env=_build_environment(), check=True)
 
     output_dir = ROOT / "dist/windows/RobotEngineeringAssistant"

@@ -74,6 +74,7 @@ class PinoutViewer(QDialog):
         self.table = QTableWidget(0, 3)
         self.table.setAccessibleName("Documented pins and logical functions")
         self.table.setHorizontalHeaderLabels(["Identifier", "Signal", "Function"])
+        self.table.verticalHeader().hide()
         self.table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
         self.table.setSelectionMode(QTableWidget.SelectionMode.SingleSelection)
         self.table.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
@@ -94,7 +95,9 @@ class PinoutViewer(QDialog):
     def populate(self, *_):
         while self.diagram.count():
             item = self.diagram.takeAt(0)
-            item.widget().deleteLater()
+            button = item.widget()
+            button.hide()
+            button.deleteLater()
         connector = self.connector.currentText()
         records = pins_for(self.device, connector, revision=self.reference.currentData())
         query = self.search.text().casefold().strip()

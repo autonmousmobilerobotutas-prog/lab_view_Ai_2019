@@ -53,7 +53,9 @@ class Dashboard(QWidget):
         layout.addWidget(self.device_status)
         cards = QGridLayout()
         for index, subsystem in enumerate(catalog["subsystems"]):
-            button = QPushButton(f"{subsystem['name']}\n{subsystem['state'].replace('_', ' ').title()}")
+            title = subsystem["name"].replace("&", "&&")
+            state = subsystem["state"].replace("_", " ").capitalize()
+            button = QPushButton(f"{title}\n{state}")
             button.setObjectName("engineeringCard")
             button.setToolTip(subsystem["next_step"])
             button.clicked.connect(lambda checked=False, key=subsystem["id"]: self.open_category.emit(key))
