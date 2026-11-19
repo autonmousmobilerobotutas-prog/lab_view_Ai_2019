@@ -96,6 +96,34 @@ The verification mode uses temporary settings and history. It exercises
 component lookup, the MD2 pinout, chat history, and CAD when supplied, and
 writes screenshots and a result file to the specified folder.
 
+### Versioned internal release candidate
+
+Use a fresh Windows x64 environment. The requirements file locks the
+tested Python package versions, including the build tool and the optional
+STEP backend.
+
+~~~powershell
+uv venv .venv --python 3.12.16
+uv pip sync --python .\.venv\Scripts\python.exe packaging/windows-release-requirements.txt
+uv pip install --python .\.venv\Scripts\python.exe --no-deps --no-build-isolation -e .
+uv pip check --python .\.venv\Scripts\python.exe
+.\.venv\Scripts\python.exe scripts/build_windows.py --with-step --release-candidate
+~~~
+
+The candidate directory under `dist` contains a stamped EXE, the complete
+portable folder, and a versioned ZIP. The bundle manifest contains SHA-256
+file hashes, and wheel notices and first-run instructions are included.
+This recreates the build environment and procedure. Byte-for-byte stability
+of the frozen executable across different Windows installations has not
+been established.
+
+Fresh-profile verification uses `--verify-workspace` and `--verify-step`.
+The latter requires the packaged converter to create and reopen a synthetic
+STEP, alongside basic STL and OBJ tests. The PDF fixture verifies a page
+citation, offline reopening, and original-page preview. These checks do not
+sign in to Google. See [first-run instructions](FIRST_RUN.md) and the
+[redistribution review](REDISTRIBUTION_REVIEW.md) for the promotion gate.
+
 The script creates the one-folder release at
 `dist\windows\RobotEngineeringAssistant\`. Keep the executable beside its
 `_internal` directory. The build runs PyInstaller with a controlled `PATH` so

@@ -1,0 +1,76 @@
+name: Windows research release checks
+
+on:
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'tests/**'
+      - 'scripts/**'
+      - 'packaging/**'
+      - 'pyproject.toml'
+      - '.github/workflows/windows-research-release.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 25
+    env:
+      QT_QPA_PLATFORM: offscreen
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          architecture: x64
+      - name: Install locked Windows build environment
+        shell: pwsh
+        run: |
+          python -m pip install uv==0.13.7
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          uv venv .venv --python 3.12.16
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          uv pip sync --python .\.venv\Scripts\python.exe packaging/windows-release-requirements.txt
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          uv pip install --python .\.venv\Scripts\python.exe --no-deps --no-build-isolation -e .
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          uv pip check --python .\.venv\Scripts\python.exe
+      - name: Run software checks
+        shell: pwsh
+        run: |
+          .\.venv\Scripts\python.exe -m ruff check .
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          .\.venv\Scripts\python.exe -m compileall -q src
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          .\.venv\Scripts\python.exe scripts/doctor.py
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          .\.venv\Scripts\python.exe -m pytest -q
+      - name: Build versioned candidate and run the frozen app outside checkout
+        shell: pwsh
+        run: |
+          .\.venv\Scripts\python.exe scripts/build_windows.py --with-step --release-candidate
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $zip = Get-ChildItem dist -Recurse -File -Filter 'RobotEngineeringAssistant-*-win-amd64.zip' | Select-Object -First 1
+          $outside = Join-Path $env:RUNNER_TEMP 'robot-portable-check'
+          Expand-Archive -LiteralPath $zip.FullName -DestinationPath $outside
+          $exe = Join-Path $outside 'RobotEngineeringAssistant\RobotEngineeringAssistant.exe'
+          $report = Join-Path $env:RUNNER_TEMP 'robot-release-report'
+          $app = Start-Process -FilePath $exe -WorkingDirectory $outside -ArgumentList @('--verify-workspace', ('"' + $report + '"'), '--verify-step') -Wait -PassThru -WindowStyle Hidden
+          if ($app.ExitCode -ne 0) {
+            if (Test-Path (Join-Path $report 'result.txt')) { Get-Content (Join-Path $report 'result.txt') }
+            exit $app.ExitCode
+          }
+          Get-Content (Join-Path $report 'result.txt')
+          (Get-FileHash -LiteralPath $zip.FullName).Hash | Set-Content (Join-Path $report 'zip-sha256.txt')
+      - name: Upload smoke evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-release-checks
+          path: ${{ runner.temp }}/robot-release-report/
+          if-no-files-found: ignore

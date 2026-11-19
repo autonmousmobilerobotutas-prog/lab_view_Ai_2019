@@ -21,10 +21,11 @@ def apply_theme(widget: QWidget, choice: str = "system") -> None:
         QMainWindow, QDialog {{ background: {bg}; }}
         QLabel#app_title {{ font-size: 19px; font-weight: 700; }}
         QLabel#subtitle {{ color: {muted}; }}
-        QTreeWidget, QTableWidget, QListWidget, QPlainTextEdit, QLineEdit {{
+        QTreeWidget, QTableWidget, QListWidget, QPlainTextEdit, QLineEdit, QSpinBox {{
             background: {surface}; border: 1px solid {border}; border-radius: 5px;
             padding: 5px; selection-background-color: #2468ab; selection-color: white;
         }}
+        QSpinBox {{ min-width: 48px; padding-right: 16px; }}
         QTreeWidget::item, QListWidget::item {{ padding: 5px; }}
         QPushButton, QComboBox {{ background: {surface}; border: 1px solid {border};
             border-radius: 5px; min-height: 28px; padding: 3px 10px; }}

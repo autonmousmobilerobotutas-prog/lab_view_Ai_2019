@@ -8,6 +8,7 @@ Usage::
 
 ``--smoke`` performs no network I/O, which keeps headless evidence deterministic.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -18,6 +19,8 @@ import traceback
 from collections.abc import Sequence
 from pathlib import Path
 from tempfile import TemporaryDirectory
+
+from labview_ai import __version__
 
 
 def _install_excepthook(*, show_dialog: bool) -> None:
@@ -61,10 +64,24 @@ def _build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="do not probe the local Ollama endpoint on startup",
     )
-    parser.add_argument("--verify-workspace", type=Path, metavar="OUTPUT_DIR",
-                        help="run an offline packaged workspace check and save screenshots")
-    parser.add_argument("--verify-cad", type=Path, metavar="MODEL",
-                        help="check a specific approved local model with --verify-workspace")
+    parser.add_argument(
+        "--verify-workspace",
+        type=Path,
+        metavar="OUTPUT_DIR",
+        help="run an offline packaged workspace check and save screenshots",
+    )
+    parser.add_argument(
+        "--verify-cad",
+        type=Path,
+        metavar="MODEL",
+        help="check a specific approved local model with --verify-workspace",
+    )
+    parser.add_argument(
+        "--verify-step",
+        action="store_true",
+        help="require the STEP converter during workspace verification",
+    )
+    parser.add_argument("--version", action="version", version=__version__)
     return parser
 
 
@@ -81,6 +98,7 @@ def run(argv: Sequence[str] | None = None) -> int:
     app = QApplication([raw[0], *qt_args])
     app.setApplicationName("Robot Engineering Assistant")
     app.setOrganizationName("RobotEngineeringAssistant")
+    app.setApplicationVersion(__version__)
 
     offscreen = os.environ.get("QT_QPA_PLATFORM", "") == "offscreen"
     _install_excepthook(show_dialog=not (args.smoke or args.verify_workspace or offscreen))
@@ -97,7 +115,9 @@ def run(argv: Sequence[str] | None = None) -> int:
                 session_store=SessionStore(test_dir / "sessions.sqlite3"),
                 settings=QSettings(str(test_dir / "settings.ini"), QSettings.Format.IniFormat),
             )
-            return verify_workspace(app, window, args.verify_workspace, args.verify_cad)
+            return verify_workspace(
+                app, window, args.verify_workspace, args.verify_cad, verify_step=args.verify_step
+            )
 
     probe_on_start = not (args.skip_probe or args.smoke)
     data_dir = user_data_path("RobotEngineeringAssistant", appauthor=False)
