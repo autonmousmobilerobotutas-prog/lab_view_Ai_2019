@@ -1,4 +1,5 @@
 """Validated, source-scoped offline claims for the robot assistant."""
+
 from __future__ import annotations
 
 import json
@@ -6,7 +7,7 @@ import re
 from importlib.resources import files
 from typing import Any
 
-from .catalog import CatalogError, find_components, load_catalog
+from .catalog import CatalogError, load_catalog
 
 MAX_KNOWLEDGE_BYTES = 256 * 1024
 SUPPORTED_EVIDENCE_LEVELS = frozenset(
@@ -115,8 +116,10 @@ def retrieve_claims(
     if type(limit) is not int or not 1 <= limit <= 50:
         raise ValueError("Limit must be between 1 and 50")
     catalog = load_catalog() if catalog is None else catalog
-    knowledge = load_knowledge(catalog=catalog) if knowledge is None else validate_knowledge(
-        knowledge, catalog
+    knowledge = (
+        load_knowledge(catalog=catalog)
+        if knowledge is None
+        else validate_knowledge(knowledge, catalog)
     )
     normalized = query.casefold().strip()
     words = set(_WORD.findall(normalized))

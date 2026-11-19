@@ -1,4 +1,5 @@
 """Whole-robot deterministic assistant never fabricates verification or power output."""
+
 from __future__ import annotations
 
 import json
@@ -69,3 +70,17 @@ def test_cli_ask_uses_selected_custom_catalog(tmp_path, capsys) -> None:
     assert main(["--catalog", str(path), "ask", "myRIO"]) == 0
     reply = json.loads(capsys.readouterr().out)
     assert "Custom lab controller" in reply["answer"]
+
+
+def test_structured_engineering_fields_preserve_existing_answer_contract() -> None:
+    reply = answer_question("What is the myRIO used for?")
+    payload = reply.to_dict()
+
+    assert payload["answer"]
+    assert payload["components"] == ("myrio",)
+    assert payload["applications"]
+    assert payload["compatibility"]
+    assert payload["risks"]
+    assert payload["unknowns"]
+    assert payload["verification_steps"]
+    assert payload["evidence_ids"]
