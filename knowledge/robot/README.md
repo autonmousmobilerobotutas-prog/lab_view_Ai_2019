@@ -18,9 +18,9 @@ The assistant needs a **source of truth** for the robot: myRIO, MD2 hardware, mo
 
 The current inventory includes:
 
-- 19 component/software records; each has a source, model certainty, status and next action.
+- 23 component/software records; each has a source, model certainty, status and next action.
 - 8 subsystem stage summaries.
-- 13 evidence and technical source links, including **team Drive references**, NI, Studica and ROS documentation.
+- 19 evidence and technical source links, including **team Drive references**, NI, Studica and ROS documentation.
 - A historical 424-file Studica resource audit summary which is clearly **not a validated training corpus**.
 
 No binary VIs, vendor CAD files, licensed manuals, private photos, certificates, model weights or Drive contents are copied here.
@@ -42,7 +42,33 @@ python -m labview_ai.robot ask "How do I connect MD2 power?"
 python -m labview_ai.robot ask "What is the status of my robot?"
 ```
 
-**In the PySide6 desktop:** click **Robot kit** for a read-only component overview or type a hardware question and click **Ask robot**. The normal **Plan** button remains the LabVIEW VI-planning flow.\n\n**These commands and UI controls are offline lookups, not an autonomous AI model.** The `ask` command provides deterministic, evidence-grounded status and next actions. It does **not** connect to your robot, generate native VIs, control hardware or read new Drive files.
+**In the PySide6 desktop:** click **Robot kit** for a read-only component overview or type a hardware question and click **Ask robot**. The normal **Plan** button remains the LabVIEW VI-planning flow.
+
+**These commands and UI controls are offline lookups, not an autonomous AI model.** The `ask` command provides deterministic, evidence-grounded status and next actions. It does **not** connect to your robot, generate native VIs, control hardware or read new Drive files.
+
+## Grounded engineering answers
+
+Milestone 2A adds a validated, packaged claim registry at
+[`src/labview_ai/robot/knowledge_claims.json`](../../src/labview_ai/robot/knowledge_claims.json).
+It records source IDs, evidence levels, applicability conditions, compatibility
+checks, risks and next steps for the Studica drivetrain and structure, myRIO,
+MD2, power, sensors, camera, and lift/gripper. Retrieval reads only this local
+registry and the catalog; it never downloads a source body or treats a Drive
+link as permission to ingest private content.
+
+Part numbers such as 62534 and 62688 are marked as candidate references unless
+the catalog explicitly says otherwise. A different physical label invalidates
+candidate geometry. Logical MD2 mappings are not wiring approval, conditional
+current arithmetic is not a fuse recommendation, and all physical performance
+remains unknown until an independently reviewed test record exists.
+
+The K01-K16 acceptance module exercises identity, placement, channel conflicts,
+conditional power, version checks, privacy/safety refusals, navigation and
+camera evidence gaps, and rejection of invented dimensions, pins and results:
+
+```bash
+python -m pytest -q tests/robot/test_acceptance_k01_k16.py
+```
 
 ## Evidence policy
 
@@ -76,4 +102,7 @@ The project is evolving toward **one assistant** that can route a question acros
 5. Webcam/vision and ball-detection workflows.
 6. Academic project logbook, report, presentation and release evidence.
 
-The read-only inventory, query CLI and desktop Robot kit / Ask robot controls are **implemented in this upgrade branch**; the wider conversational UI/router, evidence database, wiring validator, full ROS stack and actual NI hardware integrations are **future** milestones.
+The read-only inventory, validated local retrieval, query CLI and existing
+desktop Robot kit / Ask robot controls are implemented. Milestones 2B/2C, a
+wiring validator, measured CAD acceptance, the full ROS stack, native LabVIEW
+generation and physical myRIO testing remain future work.
