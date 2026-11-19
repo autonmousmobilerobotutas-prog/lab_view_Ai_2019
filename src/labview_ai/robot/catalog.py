@@ -81,6 +81,7 @@ def validate_catalog(doc: Any) -> dict[str, Any]:
     seen: set[str] = set()
     seen_aliases: set[str] = set()
     seen_part_numbers: set[str] = set()
+    identity_owners: dict[str, str] = {}
     for component in components:
         if not isinstance(component, dict):
             raise CatalogError("Component must be a mapping")
@@ -124,6 +125,12 @@ def validate_catalog(doc: Any) -> dict[str, Any]:
             if normalized in seen_part_numbers:
                 raise CatalogError(f"Duplicate part number: {part_number['value']}")
             seen_part_numbers.add(normalized)
+        for value in (identifier, component["name"], *aliases,
+                      *(part["value"] for part in part_numbers)):
+            normalized = " ".join(value.casefold().split())
+            owner = identity_owners.setdefault(normalized, identifier)
+            if owner != identifier:
+                raise CatalogError(f"Conflicting component identity: {value}")
         citations = component.get("evidence")
         if (not isinstance(citations, list) or not citations or
                 any(src not in source_ids for src in citations)):

@@ -84,3 +84,41 @@ def test_structured_engineering_fields_preserve_existing_answer_contract() -> No
     assert payload["unknowns"]
     assert payload["verification_steps"]
     assert payload["evidence_ids"]
+
+
+@pytest.mark.parametrize("query", [
+    "The motor label says ABC-99, not 62688. What are the dimensions?",
+    "Motor model QX42: what is its shaft size?",
+    "Can I use the 62688 mount dimensions? Our motor label is B-123.",
+])
+def test_unknown_label_does_not_inherit_candidate_geometry(query) -> None:
+    reply = answer_question(query)
+    assert reply.intent == "identity_mismatch"
+    assert "31 mm" not in json.dumps(reply.to_dict())
+    assert "6 mm" not in json.dumps(reply.to_dict())
+
+
+def test_driver_lookup_is_focused_and_shows_claims() -> None:
+    role = answer_question("What does the MD2 motor driver do?")
+    assert role.evidence_ids == ("MD2-TWO-CHANNELS",)
+    assert "two" in role.answer
+    power = answer_question("Is MD2 J7 or J8 for motor power?")
+    assert power.evidence_ids == ("MD2-POWER-DOMAINS",)
+    assert "J7 motor-battery" in power.answer and "J8 servo" in power.answer
+    motor = answer_question("62688 motor specifications")
+    assert "8.7 A" in motor.answer and "only if" in motor.answer
+
+
+def test_reduced_legacy_catalog_keeps_sources_and_actions() -> None:
+    from labview_ai.robot import load_catalog, validate_catalog
+
+    catalog = load_catalog()
+    controller = next(item for item in catalog["components"] if item["id"] == "myrio")
+    controller.pop("aliases", None)
+    controller.pop("part_numbers", None)
+    catalog["components"] = [controller]
+    catalog["sources"] = [s for s in catalog["sources"] if s["id"] in controller["evidence"]]
+    reply = answer_question("myRIO", catalog=validate_catalog(catalog))
+    assert controller["next_action"] in reply.next_actions
+    assert reply.sources
+    assert not reply.evidence_ids

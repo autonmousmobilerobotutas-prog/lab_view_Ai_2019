@@ -105,6 +105,15 @@ def test_duplicate_aliases_across_components_are_rejected() -> None:
         validate_catalog(data)
 
 
+@pytest.mark.parametrize("value", ["NI myRIO-1900", "myrio", "62534"])
+def test_alias_cannot_shadow_other_component_identity(value) -> None:
+    catalog = load_catalog()
+    frame = next(item for item in catalog["components"] if item["id"] == "frame")
+    frame["aliases"].append(value)
+    with pytest.raises(CatalogError, match="identity|Duplicate component alias"):
+        validate_catalog(catalog)
+
+
 @pytest.mark.parametrize(
     "part_numbers",
     [

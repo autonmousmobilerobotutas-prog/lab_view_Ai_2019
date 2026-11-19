@@ -66,9 +66,6 @@ def validate_knowledge(doc: Any, catalog: dict[str, Any]) -> dict[str, Any]:
         for key in ("statement", "condition"):
             if not _bounded_text(claim.get(key)):
                 raise CatalogError(f"Missing knowledge claim {key}: {identifier}")
-        statement = claim["statement"].casefold()
-        if any(phrase in statement for phrase in _UNSAFE_DIRECTIVES):
-            raise CatalogError(f"Unsafe directive in knowledge claim: {identifier}")
         for key in _LIST_FIELDS:
             values = claim.get(key)
             if not isinstance(values, list) or not values or len(values) > 30:
@@ -82,6 +79,14 @@ def validate_knowledge(doc: Any, catalog: dict[str, Any]) -> dict[str, Any]:
         facts = claim.get("facts", {})
         if not isinstance(facts, dict) or len(json.dumps(facts)) > 4096:
             raise CatalogError(f"Invalid structured facts: {identifier}")
+        displayed = [claim["statement"], claim["condition"], json.dumps(facts)]
+        for key in ("applications", "compatibility", "risks", "next_steps"):
+            displayed.extend(claim[key])
+        if any(
+            phrase in " ".join(value.casefold().split())
+            for value in displayed for phrase in _UNSAFE_DIRECTIVES
+        ):
+            raise CatalogError(f"Unsafe directive in knowledge claim: {identifier}")
     return doc
 
 
@@ -101,6 +106,10 @@ def _component_terms(component: dict[str, Any]) -> tuple[str, ...]:
     values = [component["id"], component["name"], *component.get("aliases", [])]
     values.extend(item["value"] for item in component.get("part_numbers", []))
     return tuple(str(value).casefold() for value in values)
+
+
+def _has_term(query: str, term: str) -> bool:
+    return re.search(rf"(?<![a-z0-9]){re.escape(term)}(?![a-z0-9])", query) is not None
 
 
 def retrieve_claims(
@@ -125,19 +134,16 @@ def retrieve_claims(
     words = set(_WORD.findall(normalized))
     resolved: set[str] = set()
     for component in catalog["components"]:
-        if any(term in normalized for term in _component_terms(component)):
+        if any(_has_term(normalized, term) for term in _component_terms(component)):
             resolved.add(component["id"])
     ranked: list[tuple[int, int, dict[str, Any]]] = []
     for index, claim in enumerate(knowledge["claims"]):
-        score = 0
-        for term in claim["search_terms"]:
-            if term.casefold() in normalized:
-                score += 12
-        score += 6 * len(resolved.intersection(claim["components"]))
-        claim_words = set()
-        for value in (*claim["topics"], claim["statement"]):
-            claim_words.update(_WORD.findall(value.casefold()))
-        score += len(words.intersection(claim_words))
+        exact = sum(_has_term(normalized, term.casefold()) for term in claim["search_terms"])
+        overlap = resolved.intersection(claim["components"])
+        topics = {word for value in claim["topics"] for word in _WORD.findall(value.casefold())}
+        score = 12 * exact
+        if overlap and (exact or set(claim["components"]) <= resolved):
+            score += 4 * len(overlap) + len(words & topics)
         if score:
             ranked.append((score, -index, claim))
     ranked.sort(key=lambda item: (item[0], item[1]), reverse=True)

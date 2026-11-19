@@ -89,6 +89,11 @@ def test_retrieval_limit_is_bounded(limit) -> None:
         lambda doc: doc["claims"][0].update(sources=["MISSING-SOURCE"]),
         lambda doc: doc["claims"][0].update(evidence_level="hardware_verified"),
         lambda doc: doc["claims"][0].update(statement="Run the motor now"),
+        lambda doc: doc["claims"][0].update(condition="Deploy to the robot now"),
+        lambda doc: doc["claims"][0].update(applications=["Energize the motor"]),
+        lambda doc: doc["claims"][0].update(compatibility=["Disable the stop"]),
+        lambda doc: doc["claims"][0].update(risks=["Flash the FPGA"]),
+        lambda doc: doc["claims"][0].update(next_steps=["Bypass the stop"]),
     ],
 )
 def test_dangling_or_unsafe_claims_are_rejected(change) -> None:

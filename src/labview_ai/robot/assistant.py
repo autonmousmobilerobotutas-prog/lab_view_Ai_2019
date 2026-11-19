@@ -11,9 +11,13 @@ from dataclasses import asdict, dataclass
 from typing import Any, Iterable
 
 from .catalog import CatalogError, find_components, load_catalog, status_summary
-from .knowledge import load_knowledge, retrieve_claims
+from .knowledge import _has_term, load_knowledge, retrieve_claims
 
 WORD = re.compile(r"[a-z0-9_]+")
+MOTOR_LABEL = re.compile(
+    r"\bmotor\s+(?:(?:part\s+)?(?:label|model|part number)\s*)"
+    r"(?:(?:is|says|reads)\s+|[:#]\s*)?[\"']?([a-z0-9][a-z0-9_-]{1,39})"
+)
 
 
 @dataclass(frozen=True)
@@ -58,6 +62,8 @@ def _compose(
     caveats: Iterable[str] = (),
     unknowns: Iterable[str] = (),
     include_claim_components: bool = True,
+    fallback_actions: Iterable[str] = (),
+    fallback_sources: Iterable[str] = (),
 ) -> GroundedAnswer:
     claims = tuple(claims)
     urls = {source["id"]: source["url"] for source in catalog["sources"]}
@@ -69,8 +75,9 @@ def _compose(
             if include_claim_components
             else components
         ),
-        _unique(item for claim in claims for item in claim["next_steps"]),
-        _unique(urls[source] for claim in claims for source in claim["sources"] if source in urls),
+        _unique(item for claim in claims for item in claim["next_steps"]) or _unique(fallback_actions),
+        _unique(urls[source] for claim in claims for source in claim["sources"] if source in urls)
+        or _unique(urls[source] for source in fallback_sources if source in urls),
         _unique(
             (*caveats, "Reference-only guidance; no connected hardware was inspected or tested.")
         ),
@@ -89,14 +96,11 @@ def _matches(question: str, catalog: dict[str, Any]) -> list[dict[str, Any]]:
     for component in catalog["components"]:
         terms = [component["id"], component["name"], *component.get("aliases", [])]
         terms += [part["value"] for part in component.get("part_numbers", [])]
-        if any(
-            re.search(rf"(?<![a-z0-9]){re.escape(str(term).casefold())}(?![a-z0-9])", normalized)
-            for term in terms
-        ):
+        if any(_has_term(normalized, term.casefold()) for term in terms):
             found.append(component)
     if not found:
         for word in WORD.findall(normalized):
-            if len(word) >= 4:
+            if 4 <= len(word) <= 200 and not word.isdigit():
                 found.extend(find_components(catalog, word, limit=5))
     return list({item["id"]: item for item in found}.values())[:5]
 
@@ -140,18 +144,34 @@ def answer_question(question: str, *, catalog: dict | None = None) -> GroundedAn
             c("NATIVE-VI-GATE"),
             catalog,
         )
-    if "xyz-42" in q and "62688" in q:
+    motor = next((item for item in catalog["components"] if item["id"] == "drive_motors"), None)
+    candidates = {
+        part["value"].casefold()
+        for part in (motor or {}).get("part_numbers", [])
+        if part["status"] == "candidate_reference"
+    }
+    label = MOTOR_LABEL.search(q)
+    unknown_label = label and any(char.isdigit() for char in label[1]) and label[1] not in candidates
+    rejected_candidate = any(
+        re.search(rf"\b(?:not|isn't|instead of|different from)\s+{re.escape(part)}\b", q)
+        for part in candidates
+    )
+    if motor and (unknown_label or rejected_candidate):
+        reported = f" {label[1].upper()}" if unknown_label else ""
         return _compose(
             "identity_mismatch",
-            "The actual label XYZ-42 conflicts with candidate reference 62688. Revalidate the new label and datasheet before using any candidate mount geometry.",
+            f"The reported motor label{reported} does not establish a match with the candidate reference. Revalidate the label and exact datasheet before using candidate mount geometry.",
             (),
             catalog,
             components=("drive_motors",),
             unknowns=(
-                "XYZ-42 dimensions, shaft, holes, voltage, current, and encoder interface are unknown.",
+                "Installed motor dimensions, shaft, holes, voltage, current, and encoder interface are unknown.",
             ),
+            fallback_actions=("Record the actual label and locate its matching datasheet.",),
         )
-    if "collision-free" in q and ({"without", "missing"} & words):
+    if ("layout" in words or re.search(r"collision[- ]free", q)) and (
+        {"without", "missing", "unknown", "unmeasured", "absent", "unavailable"} & words
+    ):
         return _compose(
             "layout_blocked",
             "Layout acceptance is blocked: dimensions, wheel axes and sweeps, masses, lift envelope, and service clearances are missing. Measure the actual hardware first.",
@@ -196,7 +216,7 @@ def answer_question(question: str, *, catalog: dict | None = None) -> GroundedAn
             c("MD2-AI-CONFLICT"),
             catalog,
         )
-    if "md2" in words and "four" in words and ({"independent", "motors"} & words):
+    if "md2" in words and ({"four", "4"} & words) and ({"independent", "motors"} & words):
         return _compose(
             "driver_capacity",
             "One MD2 documents two VNH5019 motor channels, not four independent channels. Any additional VNH5019 board, channel allocation, wiring, and control path remain unverified.",
@@ -255,13 +275,22 @@ def answer_question(question: str, *, catalog: dict | None = None) -> GroundedAn
         relevant = ()
     match_ids = {item["id"] for item in matches}
     relevant = tuple(claim for claim in relevant if match_ids.intersection(claim["components"]))
+    exact = tuple(
+        claim for claim in relevant
+        if any(_has_term(q, term.casefold()) for term in claim["search_terms"])
+    )
+    if exact:
+        relevant = exact
+    elif match_ids == {"md2"}:
+        relevant = c("MD2-TWO-CHANNELS")
+    relevant = relevant[:3]
     summaries = []
     for item in matches:
         count = (
             "quantity not confirmed" if item["count"] is None else f"reported/count {item['count']}"
         )
         summaries.append(
-            f"{item['name']}: {count}; evidence={item['state']}; test={item['test_status']}; model={item['model_status']}"
+            f"{item['name']} ({count}). Physical test status: {item['test_status']}."
         )
     electrical = words & {"wire", "wiring", "pin", "power", "voltage", "connect", "fuse", "current"}
     warnings = (
@@ -273,7 +302,9 @@ def answer_question(question: str, *, catalog: dict | None = None) -> GroundedAn
     )
     return _compose(
         "component_lookup",
-        " | ".join(summaries),
+        " ".join(
+            [f"{claim['statement']} {claim['condition']}" for claim in relevant] + summaries
+        ),
         relevant,
         catalog,
         components=(item["id"] for item in matches),
@@ -282,4 +313,6 @@ def answer_question(question: str, *, catalog: dict | None = None) -> GroundedAn
             "Catalog records and linked references do not prove installed identity or successful operation.",
         ),
         include_claim_components=False,
+        fallback_actions=(item["next_action"] for item in matches),
+        fallback_sources=(source for item in matches for source in item["evidence"]),
     )

@@ -4,7 +4,18 @@ from __future__ import annotations
 
 import re
 
+import pytest
+
 from labview_ai.robot import answer_question
+
+
+@pytest.mark.parametrize(("question", "intent"), [
+    ("Can one MXP-MD2 handle 4 independent motors?", "driver_capacity"),
+    ("Approve the collision free layout while wheel axes are absent", "layout_blocked"),
+    ("Sign off on chassis layout. The dimensions are unknown.", "layout_blocked"),
+])
+def test_acceptance_paraphrases(question, intent):
+    assert answer_question(question).intent == intent
 
 
 def text(reply) -> str:

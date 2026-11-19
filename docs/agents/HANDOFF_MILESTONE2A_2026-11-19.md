@@ -27,8 +27,9 @@ no executable was rebuilt and no native or physical myRIO operation was run.
 
 ## Evidence recorded on Windows 10 / Python 3.12.16
 
-- K01-K16 plus robot/UI regression slice: 62 passed.
-- Full `pytest -q`: 331 passed, 5 skipped in 10.54 seconds. The existing skips
+- Added 16 regression cases after review covering label mismatches, paraphrases,
+  focused claim display, reduced legacy catalogs, emitted fields and identity collisions.
+- Full `pytest -q`: 347 passed, 5 skipped in 11.83 seconds. The existing skips
   require Windows symlink privilege and are not evidence those cases passed.
 - `ruff check .`: passed.
 - `compileall -q src`: passed.
