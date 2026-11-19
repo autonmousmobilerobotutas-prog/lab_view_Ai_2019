@@ -54,6 +54,42 @@
       "kind": "drive_folder"
     },
     {
+      "id": "CAD-MOTOR-62688",
+      "title": "Studica 62688 DC Motor candidate STEP reference",
+      "url": "https://drive.google.com/file/d/1JkUFu0zogGQ8VGWcXfOU8tTV6F98wKmw/view",
+      "kind": "approved_cad_metadata"
+    },
+    {
+      "id": "CAD-MOUNT-62534",
+      "title": "Studica 62534 Motor Mount candidate STEP reference",
+      "url": "https://drive.google.com/file/d/1n0f8Hcea9vqUbHeaGLBed2NGwHRO5gep/view",
+      "kind": "approved_cad_metadata"
+    },
+    {
+      "id": "CAD-WHEEL-59624",
+      "title": "Studica 59624 4-inch omni wheel candidate STEP reference",
+      "url": "https://drive.google.com/file/d/17fOq_WWq_zMrfwbg7NmtyGMpNODleBuP/view",
+      "kind": "approved_cad_metadata"
+    },
+    {
+      "id": "CAD-HUB-62330",
+      "title": "Studica 62330 Axle Hub candidate STEP reference",
+      "url": "https://drive.google.com/file/d/1t_q36JeeUK9_Lx4rZdpleJwKaA_FJig3/view",
+      "kind": "approved_cad_metadata"
+    },
+    {
+      "id": "CAD-GUSSET-64423",
+      "title": "Studica 64423 90 Degree Gusset candidate STEP reference",
+      "url": "https://drive.google.com/file/d/1JF5I3BzCrGtglbp0TbyrUwkq0GSVO_nY/view",
+      "kind": "approved_cad_metadata"
+    },
+    {
+      "id": "CAD-CORNER-62439",
+      "title": "Studica 62439 Inside Corner Brackets candidate STEP reference",
+      "url": "https://drive.google.com/file/d/15KtKXz7e02b-vqFRtZEwPg0k82SP52po/view",
+      "kind": "approved_cad_metadata"
+    },
+    {
       "id": "NI-COMPAT",
       "title": "NI 2019 myRIO Toolkit compatibility",
       "url": "https://knowledge.ni.com/KnowledgeArticleDetails?id=kA03q000000wx35CAA&l=en-US",
@@ -95,6 +131,7 @@
       "id": "frame",
       "subsystem": "mechanical",
       "name": "Rectangular perforated aluminum chassis",
+      "aliases": ["chassis", "four-wheel chassis", "aluminum frame"],
       "state": "observed_photo",
       "count": 1,
       "model_status": "model_not_checked",
@@ -109,13 +146,18 @@
       "id": "omni_wheels",
       "subsystem": "mobility",
       "name": "Four corner roller/omni-style wheel assemblies",
+      "aliases": ["omni wheels", "roller wheels", "four corner wheels"],
+      "part_numbers": [
+        {"value": "59624", "status": "candidate_reference"}
+      ],
       "state": "observed_photo",
       "count": 4,
       "model_status": "exact_geometry_unknown",
       "test_status": "unverified",
       "evidence": [
         "DR-CHECKPOINT",
-        "DR-CAD"
+        "DR-CAD",
+        "CAD-WHEEL-59624"
       ],
       "next_action": "Identify wheel type, roller axes, drive directions and true kinematics"
     },
@@ -123,13 +165,18 @@
       "id": "drive_motors",
       "subsystem": "mobility",
       "name": "Four geared DC motors",
+      "aliases": ["drive motors", "dc gear motors", "gearmotors"],
+      "part_numbers": [
+        {"value": "62688", "status": "candidate_reference"}
+      ],
       "state": "observed_photo",
       "count": 4,
       "model_status": "motor_part_number_unknown",
       "test_status": "unverified",
       "evidence": [
         "DR-CHECKPOINT",
-        "DR-TECH"
+        "DR-TECH",
+        "CAD-MOTOR-62688"
       ],
       "next_action": "Identify motor/encoder part numbers; test each motor and encoder independently with wheels raised"
     },
@@ -137,6 +184,7 @@
       "id": "upright_frame",
       "subsystem": "manipulator",
       "name": "Tall gantry / vertical structure",
+      "aliases": ["upright", "gantry", "lift frame"],
       "state": "observed_photo",
       "count": 1,
       "model_status": "actuation_unconfirmed",
@@ -150,6 +198,10 @@
       "id": "myrio",
       "subsystem": "control",
       "name": "NI myRIO-1900",
+      "aliases": ["myRIO", "NI myRIO", "robot controller"],
+      "part_numbers": [
+        {"value": "myRIO-1900", "status": "reported"}
+      ],
       "state": "user_reported",
       "count": 1,
       "model_status": "reported_model",
@@ -164,6 +216,10 @@
       "id": "md2",
       "subsystem": "electrical",
       "name": "Studica MXP-MD2 motor adapter/driver",
+      "aliases": ["MD2", "MXP-MD2", "dual motor driver"],
+      "part_numbers": [
+        {"value": "MXP-MD2", "status": "reported"}
+      ],
       "state": "user_reported",
       "count": 1,
       "model_status": "reported_model_revision_unknown",
@@ -178,6 +234,7 @@
       "id": "vnh5019",
       "subsystem": "electrical",
       "name": "Additional VNH5019 driver hardware",
+      "aliases": ["VNH5019", "additional motor driver"],
       "state": "user_reported",
       "count": 1,
       "model_status": "board_implementation_unknown",
@@ -192,6 +249,7 @@
       "id": "power_12v",
       "subsystem": "electrical",
       "name": "External 12 V battery / supply",
+      "aliases": ["battery", "12 V supply", "motor battery"],
       "state": "user_reported",
       "count": null,
       "model_status": "chemistry_rating_connector_unknown",
@@ -205,6 +263,7 @@
       "id": "encoder_set",
       "subsystem": "sensors",
       "name": "Motor encoders",
+      "aliases": ["encoders", "quadrature encoders"],
       "state": "user_reported",
       "count": null,
       "model_status": "counts_per_rev_unknown",
@@ -218,6 +277,10 @@
       "id": "imu_navx",
       "subsystem": "sensors",
       "name": "navX-Micro IMU",
+      "aliases": ["navX", "IMU", "inertial sensor"],
+      "part_numbers": [
+        {"value": "navX-Micro", "status": "reported"}
+      ],
       "state": "user_reported",
       "count": 1,
       "model_status": "interface_revision_unknown",
@@ -231,6 +294,7 @@
       "id": "ultrasonic",
       "subsystem": "sensors",
       "name": "Ultrasonic distance sensor",
+      "aliases": ["ultrasonic", "sonar sensor", "PING sensor"],
       "state": "user_reported",
       "count": null,
       "model_status": "model_pinout_unknown",
@@ -244,6 +308,7 @@
       "id": "infrared",
       "subsystem": "sensors",
       "name": "Infrared sensor",
+      "aliases": ["IR sensor", "Sharp IR", "line sensor input"],
       "state": "user_reported",
       "count": null,
       "model_status": "model_and_signal_type_unknown",
@@ -257,6 +322,7 @@
       "id": "webcam",
       "subsystem": "vision",
       "name": "USB webcam",
+      "aliases": ["camera", "webcam", "USB camera"],
       "state": "user_reported",
       "count": 1,
       "model_status": "model_unknown",
@@ -270,6 +336,7 @@
       "id": "gripper",
       "subsystem": "manipulator",
       "name": "Gripper / end effector",
+      "aliases": ["gripper", "end effector", "lift and gripper"],
       "state": "proposed",
       "count": null,
       "model_status": "design_not_frozen",
@@ -278,6 +345,66 @@
         "DR-CHECKPOINT"
       ],
       "next_action": "Define payload and geometry; prototype stationary grip before moving robot"
+    },
+    {
+      "id": "motor_mount",
+      "subsystem": "mechanical",
+      "name": "Studica motor mount candidate",
+      "aliases": ["motor mount", "motor bracket", "motor brace"],
+      "part_numbers": [
+        {"value": "62534", "status": "candidate_reference"}
+      ],
+      "state": "reference_located",
+      "count": null,
+      "model_status": "candidate_fit_not_checked",
+      "test_status": "not_started",
+      "evidence": ["CAD-MOUNT-62534"],
+      "next_action": "Compare the actual motor face, shaft alignment, chassis holes and encoder clearance in measured CAD"
+    },
+    {
+      "id": "axle_hub",
+      "subsystem": "mechanical",
+      "name": "Studica axle hub candidate",
+      "aliases": ["axle hub", "wheel hub", "shaft hub"],
+      "part_numbers": [
+        {"value": "62330", "status": "candidate_reference"}
+      ],
+      "state": "reference_located",
+      "count": null,
+      "model_status": "candidate_fit_not_checked",
+      "test_status": "not_started",
+      "evidence": ["CAD-HUB-62330"],
+      "next_action": "Measure the actual shaft, flat, hub bore and set-screw access before selecting the hub"
+    },
+    {
+      "id": "gusset_90",
+      "subsystem": "mechanical",
+      "name": "Studica 90 degree gusset candidate",
+      "aliases": ["90 degree gusset", "corner gusset", "chassis brace"],
+      "part_numbers": [
+        {"value": "64423", "status": "candidate_reference"}
+      ],
+      "state": "reference_located",
+      "count": null,
+      "model_status": "candidate_fit_not_checked",
+      "test_status": "not_started",
+      "evidence": ["CAD-GUSSET-64423"],
+      "next_action": "Check the actual channel hole pattern, fasteners and interference before using it for corner or gantry bracing"
+    },
+    {
+      "id": "inside_corner_brackets",
+      "subsystem": "mechanical",
+      "name": "Studica inside corner bracket candidate",
+      "aliases": ["inside corner brackets", "flat corner support", "corner brackets"],
+      "part_numbers": [
+        {"value": "62439", "status": "candidate_reference"}
+      ],
+      "state": "reference_located",
+      "count": null,
+      "model_status": "candidate_fit_not_checked",
+      "test_status": "not_started",
+      "evidence": ["CAD-CORNER-62439"],
+      "next_action": "Inspect bracket and chassis fit; do not assume it is interchangeable with a gusset"
     },
     {
       "id": "raspberry_pi_5",

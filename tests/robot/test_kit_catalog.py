@@ -73,3 +73,59 @@ def test_search_validation() -> None:
     with pytest.raises(ValueError):
         find_components(data, "motor", limit=0)
     assert find_components(data, "unobtainium") == []
+
+
+def test_curated_part_numbers_and_aliases_resolve_to_kit_records() -> None:
+    data = load_catalog()
+
+    mount = find_components(data, "62534")
+    assert [item["id"] for item in mount] == ["motor_mount"]
+    assert mount[0]["part_numbers"] == [
+        {"value": "62534", "status": "candidate_reference"}
+    ]
+    assert [item["id"] for item in find_components(data, "motor brace")] == ["motor_mount"]
+    assert [item["id"] for item in find_components(data, "MXP-MD2")] == ["md2"]
+
+
+def test_legacy_v1_catalog_without_identity_extensions_still_validates() -> None:
+    data = copy.deepcopy(load_catalog())
+    for component in data["components"]:
+        component.pop("aliases", None)
+        component.pop("part_numbers", None)
+
+    assert validate_catalog(data)["schema_version"] == "robot-kit-inventory/v1"
+
+
+def test_duplicate_aliases_across_components_are_rejected() -> None:
+    data = copy.deepcopy(load_catalog())
+    data["components"][0]["aliases"] = ["shared informal name"]
+    data["components"][1]["aliases"] = ["Shared Informal Name"]
+
+    with pytest.raises(CatalogError, match="Duplicate component alias"):
+        validate_catalog(data)
+
+
+@pytest.mark.parametrize("value", ["NI myRIO-1900", "myrio", "62534"])
+def test_alias_cannot_shadow_other_component_identity(value) -> None:
+    catalog = load_catalog()
+    frame = next(item for item in catalog["components"] if item["id"] == "frame")
+    frame["aliases"].append(value)
+    with pytest.raises(CatalogError, match="identity|Duplicate component alias"):
+        validate_catalog(catalog)
+
+
+@pytest.mark.parametrize(
+    "part_numbers",
+    [
+        [{"value": "62534", "status": "verified_on_robot"}],
+        [{"value": "", "status": "candidate_reference"}],
+        [{"value": "62534"}],
+        "62534",
+    ],
+)
+def test_malformed_or_overclaimed_part_numbers_are_rejected(part_numbers) -> None:
+    data = copy.deepcopy(load_catalog())
+    data["components"][0]["part_numbers"] = part_numbers
+
+    with pytest.raises(CatalogError, match="part number"):
+        validate_catalog(data)

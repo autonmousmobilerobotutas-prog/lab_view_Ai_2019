@@ -18,6 +18,7 @@ SUPPORTED_STATES = frozenset({
     "observed_photo", "user_reported", "proposed", "target_stack", "reference_located",
 })
 SUPPORTED_TEST_STATES = frozenset({"unverified", "not_started", "passed", "failed"})
+SUPPORTED_PART_NUMBER_STATES = frozenset({"reported", "candidate_reference"})
 _ID = re.compile(r"^[a-z][a-z0-9_]{1,59}$")
 _EVIDENCE_ID = re.compile(r"^[A-Z][A-Z0-9_-]{2,31}$")
 
@@ -78,6 +79,9 @@ def validate_catalog(doc: Any) -> dict[str, Any]:
             raise CatalogError(f"Source title/kind missing: {identifier}")
 
     seen: set[str] = set()
+    seen_aliases: set[str] = set()
+    seen_part_numbers: set[str] = set()
+    identity_owners: dict[str, str] = {}
     for component in components:
         if not isinstance(component, dict):
             raise CatalogError("Component must be a mapping")
@@ -97,6 +101,36 @@ def validate_catalog(doc: Any) -> dict[str, Any]:
         for key in ("name", "subsystem", "model_status", "next_action"):
             if not _nonempty(component.get(key)):
                 raise CatalogError(f"Missing {key}: {identifier}")
+        aliases = component.get("aliases", [])
+        if not isinstance(aliases, list) or len(aliases) > 30:
+            raise CatalogError(f"Invalid component aliases: {identifier}")
+        for alias in aliases:
+            if not _nonempty(alias, 100):
+                raise CatalogError(f"Invalid component alias: {identifier}")
+            normalized = alias.casefold().strip()
+            if normalized in seen_aliases:
+                raise CatalogError(f"Duplicate component alias: {alias}")
+            seen_aliases.add(normalized)
+        part_numbers = component.get("part_numbers", [])
+        if not isinstance(part_numbers, list) or len(part_numbers) > 20:
+            raise CatalogError(f"Invalid part number list: {identifier}")
+        for part_number in part_numbers:
+            if (
+                not isinstance(part_number, dict)
+                or not _nonempty(part_number.get("value"), 100)
+                or part_number.get("status") not in SUPPORTED_PART_NUMBER_STATES
+            ):
+                raise CatalogError(f"Invalid part number record: {identifier}")
+            normalized = part_number["value"].casefold().strip()
+            if normalized in seen_part_numbers:
+                raise CatalogError(f"Duplicate part number: {part_number['value']}")
+            seen_part_numbers.add(normalized)
+        for value in (identifier, component["name"], *aliases,
+                      *(part["value"] for part in part_numbers)):
+            normalized = " ".join(value.casefold().split())
+            owner = identity_owners.setdefault(normalized, identifier)
+            if owner != identifier:
+                raise CatalogError(f"Conflicting component identity: {value}")
         citations = component.get("evidence")
         if (not isinstance(citations, list) or not citations or
                 any(src not in source_ids for src in citations)):
@@ -152,11 +186,21 @@ def find_components(
     if type(limit) is not int or not 1 <= limit <= 100:
         raise ValueError("Limit must be between 1 and 100")
     needle = query.casefold().strip()
-    return [
-        component for component in catalog["components"]
-        if needle in " ".join(str(component.get(k, "")) for k in
-                          ("id", "subsystem", "name", "state", "model_status")).casefold()
-    ][:limit]
+    matches = []
+    for component in catalog["components"]:
+        searchable = [
+            str(component.get(key, ""))
+            for key in ("id", "subsystem", "name", "state", "model_status")
+        ]
+        searchable.extend(str(alias) for alias in component.get("aliases", []))
+        searchable.extend(
+            str(part_number.get("value", ""))
+            for part_number in component.get("part_numbers", [])
+            if isinstance(part_number, dict)
+        )
+        if needle in " ".join(searchable).casefold():
+            matches.append(component)
+    return matches[:limit]
 
 
 def component_gaps(catalog: dict[str, Any]) -> list[dict[str, str]]:
