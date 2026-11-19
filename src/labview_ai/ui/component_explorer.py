@@ -19,6 +19,7 @@ from PySide6.QtWidgets import (
 )
 
 from labview_ai.robot import load_catalog, load_knowledge
+from labview_ai.robot.pinout import CONNECTORS
 
 
 def _title(text):
@@ -128,6 +129,9 @@ class ComponentExplorer(QWidget):
         self.compare_button = QPushButton("Compare components")
         self.compare_button.clicked.connect(self._compare)
         actions.addWidget(self.ask_button)
+        self.pinout_button = QPushButton("View pinout")
+        self.pinout_button.clicked.connect(self._pinout)
+        actions.addWidget(self.pinout_button)
         actions.addWidget(self.compare_button)
         actions.addStretch()
         layout.addLayout(actions)
@@ -178,6 +182,8 @@ class ComponentExplorer(QWidget):
     def _show(self, item, previous=None):
         self.ask_button.setEnabled(item is not None)
         self.compare_button.setEnabled(item is not None)
+        identifier = item.data(Qt.ItemDataRole.UserRole) if item else None
+        self.pinout_button.setVisible(identifier in CONNECTORS)
         if item is None:
             self.details.setPlainText("No matching components. Change the search or filters.")
             return
@@ -210,7 +216,9 @@ class ComponentExplorer(QWidget):
             ):
                 blocks.append(f"<p><b>{label}</b> {escape('; '.join(claim[field]))}</p>")
         blocks.append(f"<h3>Next engineering action</h3><p>{escape(record['next_action'])}</p>")
-        blocks.append("<p>Interactive pinout and 3D model are unavailable in this workspace.</p>")
+        if identifier not in CONNECTORS:
+            blocks.append("<p>Approved pinout unavailable for this component.</p>")
+        blocks.append("<p>Interactive 3D model unavailable in this workspace.</p>")
         blocks.append("<h3>Datasheets and references</h3>")
         for source_id in source_ids:
             source = self.sources[source_id]
@@ -221,6 +229,15 @@ class ComponentExplorer(QWidget):
         item = self.cards.currentItem()
         if item:
             self.ask_component.emit(item.data(Qt.ItemDataRole.UserRole))
+
+    def _pinout(self):
+        from labview_ai.ui.pinout_viewer import PinoutViewer
+
+        item = self.cards.currentItem()
+        if item:
+            identifier = item.data(Qt.ItemDataRole.UserRole)
+            if identifier in CONNECTORS:
+                PinoutViewer(identifier, self).show()
 
     def _compare(self):
         selected = self.cards.currentItem().data(Qt.ItemDataRole.UserRole)
