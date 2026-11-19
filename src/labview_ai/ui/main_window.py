@@ -55,6 +55,7 @@ from labview_ai.ui.health import (
 )
 from labview_ai.ui.ports import LoadedPorts, load_ports
 from labview_ai.ui.project_panel import ProjectPanel
+from labview_ai.ui.research_panel import ResearchPanel
 from labview_ai.ui.states import CANCEL_EXPLANATION, describe_build, plan_status_short
 from labview_ai.ui.theme import apply_theme
 from labview_ai.ui.workers import FunctionJob
@@ -103,6 +104,15 @@ class MainWindow(QMainWindow):
         self._probe: HealthProbe = health_probe or OllamaProbe()
         self._capability = capability or current_capability(platform.system())
         self._session_store = session_store
+        self._research_store = None
+        if getattr(session_store, "path", None) is not None:
+            from labview_ai.robot.research import ResearchStore
+
+            try:
+                self._research_store = ResearchStore(session_store.path.parent / "research" / "sources.sqlite3")
+            except (OSError, sqlite3.Error):
+                # Research storage should not block the existing offline workspace.
+                pass
         self._session_id: str | None = None
         self._component_context: str | None = None
         self._settings = settings
@@ -222,6 +232,11 @@ class MainWindow(QMainWindow):
         self.workspace_tabs.addTab(self.history_panel, "History")
         self.dashboard = Dashboard(self.components_panel.catalog, self)
         self.workspace_tabs.addTab(self.dashboard, "Overview")
+        self.research_panel = ResearchPanel(
+            self._research_store, self.components_panel.components, self._pool, self
+        )
+        self.workspace_tabs.addTab(self.research_panel, "Research & Sources")
+        self.components_panel.sources_requested.connect(self.open_component_sources)
         self.dashboard.open_category.connect(self.open_component_category)
         self.dashboard.open_section.connect(self.open_workspace_section)
         self.dashboard.open_session.connect(self.restore_session)
@@ -372,6 +387,10 @@ class MainWindow(QMainWindow):
                 self.workspace_tabs.setCurrentIndex(index)
                 return
 
+    def open_component_sources(self, identifier: str) -> None:
+        self.research_panel.open_component(identifier)
+        self.workspace_tabs.setCurrentWidget(self.research_panel)
+
     def open_component_category(self, name: str) -> None:
         categories = {
             "mechanics": "mechanical",
@@ -411,7 +430,8 @@ class MainWindow(QMainWindow):
             )
             self.chat_panel.focus_prompt()
             return
-        self.chat_panel.append_message("you", question)
+        research_prefix = re.match(r"(?:research|datasheet):\s*", question, re.I)
+        self.chat_panel.append_message("you", question, persist=research_prefix is None)
         self.chat_panel.clear_prompt()
         # A new question must not reuse a previous VI's approval or candidate graph.
         self.chat_panel.clear_plan()
@@ -419,14 +439,30 @@ class MainWindow(QMainWindow):
         self.build_panel.set_approval(False)
         self.chat_panel.set_busy(True)
         self.statusBar().showMessage("Looking up local robot knowledge...")
-        from labview_ai.robot import answer_question
+        from labview_ai.robot import GroundedAnswer, answer_question
 
         context = self._component_context
         follow_up = re.search(r"\b(it|its|this part|this component|what about)\b", question, re.I)
         lookup = f"{context}: {question}" if context and follow_up else question
         if len(lookup) > 500:
             lookup = question
-        job = FunctionJob(lambda: answer_question(lookup), label="Robot knowledge")
+        if research_prefix:
+            store = self._research_store
+            research_query = question[research_prefix.end():]
+
+            def answer_local():
+                response = (
+                    store.answer_question(research_query) if store is not None else
+                    "Local source storage is unavailable. Open Research & Sources to check its status."
+                )
+                return GroundedAnswer(
+                    intent="local_pdf", answer=response, components=(), next_actions=(),
+                    sources=(), caveats=(),
+                )
+
+            job = FunctionJob(answer_local, label="Local PDF lookup")
+        else:
+            job = FunctionJob(lambda: answer_question(lookup), label="Robot knowledge")
         job.signals.succeeded.connect(self._on_robot_answer)
         job.signals.failed.connect(self._on_robot_question_failed)
         job.signals.cancelled.connect(self._on_robot_question_cancelled)
@@ -443,7 +479,7 @@ class MainWindow(QMainWindow):
         if result.intent == "component_lookup" and len(result.components) == 1:
             self._component_context = result.components[0]
         self.chat_panel.set_technical_details(json.dumps(result.to_dict(), indent=2, ensure_ascii=False))
-        self.chat_panel.append_message("robot", result.answer)
+        self.chat_panel.append_message("robot", result.answer, persist=result.intent != "local_pdf")
         for application in result.applications[:1]:
             self.chat_panel.append_message("robot", f"Practical use: {application}")
         for note in result.caveats[:2]:

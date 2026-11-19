@@ -90,6 +90,7 @@ class Dashboard(QWidget):
 
 class ComponentExplorer(QWidget):
     ask_component = Signal(str)
+    sources_requested = Signal(str)
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -137,6 +138,9 @@ class ComponentExplorer(QWidget):
         self.cad_button = QPushButton("View 3D model")
         self.cad_button.clicked.connect(self._cad)
         actions.addWidget(self.cad_button)
+        self.sources_button = QPushButton("Local datasheets")
+        self.sources_button.clicked.connect(self._sources)
+        actions.addWidget(self.sources_button)
         actions.addWidget(self.compare_button)
         actions.addStretch()
         layout.addLayout(actions)
@@ -188,6 +192,7 @@ class ComponentExplorer(QWidget):
         self.ask_button.setEnabled(item is not None)
         self.compare_button.setEnabled(item is not None)
         self.cad_button.setEnabled(item is not None)
+        self.sources_button.setEnabled(item is not None)
         identifier = item.data(Qt.ItemDataRole.UserRole) if item else None
         self.pinout_button.setVisible(identifier in CONNECTORS)
         if item is None:
@@ -235,6 +240,11 @@ class ComponentExplorer(QWidget):
         item = self.cards.currentItem()
         if item:
             self.ask_component.emit(item.data(Qt.ItemDataRole.UserRole))
+
+    def _sources(self):
+        item = self.cards.currentItem()
+        if item:
+            self.sources_requested.emit(item.data(Qt.ItemDataRole.UserRole))
 
     def _pinout(self):
         from labview_ai.ui.pinout_viewer import PinoutViewer

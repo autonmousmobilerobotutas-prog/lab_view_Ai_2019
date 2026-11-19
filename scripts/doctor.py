@@ -39,7 +39,7 @@ def main() -> int:
     if not is_clone:
         print("WARNING: Possibly a ZIP extraction; use a real Git clone for agent worktrees.")
 
-    for package in ("pydantic", "jsonschema", "httpx", "PySide6", "pytest", "ruff"):
+    for package in ("pydantic", "jsonschema", "httpx", "pypdf", "PySide6", "pytest", "ruff"):
         print("Dependency", package + ":", bool(importlib.util.find_spec(package)))
 
     example = ROOT / "examples" / "add-two-numbers.v1.json"
