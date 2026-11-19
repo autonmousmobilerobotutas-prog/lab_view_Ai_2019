@@ -52,11 +52,11 @@ class GroundedAnswer:
         return asdict(self)
 
 
-def answer_question(question: str) -> GroundedAnswer:
+def answer_question(question: str, *, catalog: dict | None = None) -> GroundedAnswer:
     """Answer supported component/status questions without invented facts."""
     if not isinstance(question, str) or not 1 <= len(question.strip()) <= 500:
         raise ValueError("Question must be 1 to 500 characters")
-    catalog = load_catalog()
+    catalog = load_catalog() if catalog is None else catalog
     words = set(WORD.findall(question.casefold()))
     if words & {"status", "progress", "readiness", "finished", "complete"}:
         summary = status_summary(catalog)
