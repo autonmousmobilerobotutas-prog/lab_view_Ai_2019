@@ -10,7 +10,9 @@ Responsibilities:
 """
 from __future__ import annotations
 
+import json
 import platform
+import re
 import sqlite3
 from datetime import datetime
 from typing import Any
@@ -43,6 +45,7 @@ from labview_ai.contracts import (
 )
 from labview_ai.ui.build_panel import BuildPanel
 from labview_ai.ui.chat_panel import ChatPanel
+from labview_ai.ui.component_explorer import ComponentExplorer, Dashboard
 from labview_ai.ui.health import (
     HealthProbe,
     OllamaProbe,
@@ -55,7 +58,7 @@ from labview_ai.ui.project_panel import ProjectPanel
 from labview_ai.ui.states import CANCEL_EXPLANATION, describe_build, plan_status_short
 from labview_ai.ui.theme import apply_theme
 from labview_ai.ui.workers import FunctionJob
-from labview_ai.ui.workspace_panels import ComponentsPanel, HistoryPanel, LayoutPanel
+from labview_ai.ui.workspace_panels import HistoryPanel, LayoutPanel
 
 TARGETS: tuple[tuple[str, str], ...] = (
     ("host", "My Computer (host)"),
@@ -101,6 +104,7 @@ class MainWindow(QMainWindow):
         self._capability = capability or current_capability(platform.system())
         self._session_store = session_store
         self._session_id: str | None = None
+        self._component_context: str | None = None
         self._settings = settings
         self._plan_revision = 0
         self._pending_revision = 0
@@ -210,12 +214,18 @@ class MainWindow(QMainWindow):
         self.workspace_tabs = QTabWidget(self)
         self.workspace_tabs.setAccessibleName("Engineering workspace sections")
         self.workspace_tabs.addTab(splitter, "Assistant")
-        self.components_panel = ComponentsPanel(self)
+        self.components_panel = ComponentExplorer(self)
         self.layout_panel = LayoutPanel(self)
         self.history_panel = HistoryPanel(self)
         self.workspace_tabs.addTab(self.components_panel, "Components")
         self.workspace_tabs.addTab(self.layout_panel, "Layout")
         self.workspace_tabs.addTab(self.history_panel, "History")
+        self.dashboard = Dashboard(self.components_panel.catalog, self)
+        self.workspace_tabs.addTab(self.dashboard, "Overview")
+        self.dashboard.open_category.connect(self.open_component_category)
+        self.dashboard.open_section.connect(self.open_workspace_section)
+        self.dashboard.open_session.connect(self.restore_session)
+        self.components_panel.ask_component.connect(self.ask_about_component)
 
         # Footer: capability statement + standing safety notice ----------------
         self.labview_label = QLabel(self._capability.summary, self)
@@ -267,6 +277,7 @@ class MainWindow(QMainWindow):
         self.history_panel.sessionRequested.connect(self.restore_session)
         self.history_panel.refreshRequested.connect(self.refresh_history)
         self.workspace_tabs.currentChanged.connect(self._on_workspace_changed)
+        self.refresh_history()
 
     def open_robot_kit(self) -> None:
         """Open a separate read-only kit catalog without starting any hardware job."""
@@ -355,6 +366,40 @@ class MainWindow(QMainWindow):
         self.ollama_label.setText("Ollama: probe cancelled")
 
     # -------------------------------------------------- robot knowledge ---
+    def open_workspace_section(self, name: str) -> None:
+        for index in range(self.workspace_tabs.count()):
+            if self.workspace_tabs.tabText(index) == name:
+                self.workspace_tabs.setCurrentIndex(index)
+                return
+
+    def open_component_category(self, name: str) -> None:
+        categories = {
+            "mechanics": "mechanical",
+            "low_level_control": "control",
+            "manipulation": "manipulator",
+            "ai_assistant": "software",
+        }
+        if name == "documents":
+            self.open_workspace_section("History")
+            return
+        panel = self.components_panel
+        panel.search.clear()
+        panel.evidence.setCurrentIndex(0)
+        index = panel.category.findText(categories.get(name, name))
+        panel.category.setCurrentIndex(max(index, 0))
+        self.workspace_tabs.setCurrentWidget(panel)
+
+    def ask_about_component(self, identifier: str) -> None:
+        if any(kind in self._jobs for kind in ("robot", "plan", "build")):
+            self.statusBar().showMessage("Finish or cancel the current request first.")
+            return
+        component = self.components_panel.components[identifier]
+        self._component_context = identifier
+        self.chat_panel.banner.setToolTip(f"Selected component: {component['name']}")
+        self.open_workspace_section("Assistant")
+        self.chat_panel.prompt_edit.setPlainText(f"What does the {component['name']} do?")
+        self.start_robot_question()
+
     def start_robot_question(self) -> None:
         """Grounded read-only robot answer; bypasses the VI builder entirely."""
         if any(kind in self._jobs for kind in ("robot", "plan", "build")):
@@ -376,7 +421,12 @@ class MainWindow(QMainWindow):
         self.statusBar().showMessage("Looking up local robot knowledge...")
         from labview_ai.robot import answer_question
 
-        job = FunctionJob(lambda: answer_question(question), label="Robot knowledge")
+        context = self._component_context
+        follow_up = re.search(r"\b(it|its|this part|this component|what about)\b", question, re.I)
+        lookup = f"{context}: {question}" if context and follow_up else question
+        if len(lookup) > 500:
+            lookup = question
+        job = FunctionJob(lambda: answer_question(lookup), label="Robot knowledge")
         job.signals.succeeded.connect(self._on_robot_answer)
         job.signals.failed.connect(self._on_robot_question_failed)
         job.signals.cancelled.connect(self._on_robot_question_cancelled)
@@ -390,13 +440,18 @@ class MainWindow(QMainWindow):
         if not isinstance(result, GroundedAnswer):
             self.chat_panel.append_message("system", "Robot lookup returned an invalid result.")
             return
-        self.chat_panel.append_message("robot", f"[{result.intent}] {result.answer}")
-        for action in result.next_actions[:5]:
-            self.chat_panel.append_message("robot", f"Next check: {action}")
-        for note in result.caveats[:3]:
+        if result.intent == "component_lookup" and len(result.components) == 1:
+            self._component_context = result.components[0]
+        self.chat_panel.set_technical_details(json.dumps(result.to_dict(), indent=2, ensure_ascii=False))
+        self.chat_panel.append_message("robot", result.answer)
+        for application in result.applications[:1]:
+            self.chat_panel.append_message("robot", f"Practical use: {application}")
+        for note in result.caveats[:2]:
             self.chat_panel.append_message("system", f"Evidence limit: {note}")
-        for url in result.sources[:5]:
+        for url in result.sources[:2]:
             self.chat_panel.append_message("system", f"Reference: {url}")
+        for action in result.next_actions[:1]:
+            self.chat_panel.append_message("robot", f"Next check: {action}")
         self.statusBar().showMessage("Read-only robot knowledge; no VI or hardware action.")
 
     def _on_robot_question_failed(self, summary: str, details: str) -> None:
@@ -632,12 +687,17 @@ class MainWindow(QMainWindow):
             self.layout_panel.load()
         elif self.workspace_tabs.widget(index) is self.history_panel:
             self.refresh_history()
+        elif self.workspace_tabs.widget(index) is self.dashboard:
+            self.refresh_history()
 
     def new_session(self) -> None:
         if any(k in self._jobs for k in ("plan", "build", "robot")):
             self.statusBar().showMessage("Finish or cancel the current request before changing sessions.")
             return
         self._session_id = None
+        self._component_context = None
+        self.chat_panel.banner.setToolTip("")
+        self.chat_panel.set_technical_details("")
         self.invalidate_plan()
         self.chat_panel.transcript.clear()
         self.chat_panel.clear_prompt()
@@ -684,9 +744,11 @@ class MainWindow(QMainWindow):
         panel.sessions.clear()
         panel.builds.clear()
         panel.details.clear()
+        sessions = []
         try:
             if self._session_store is not None:
-                for session in self._session_store.list_sessions():
+                sessions = self._session_store.list_sessions()
+                for session in sessions:
                     item = QListWidgetItem(f"{session.title}  ·  {session.updated_at[:16]}")
                     item.setData(Qt.ItemDataRole.UserRole, session.id)
                     panel.sessions.addItem(item)
@@ -708,6 +770,7 @@ class MainWindow(QMainWindow):
                     ]))
         except (OSError, ValueError, sqlite3.Error) as exc:
             panel.note.setText(f"History unavailable: {type(exc).__name__}: {exc}")
+        self.dashboard.set_recent(sessions)
 
     # ------------------------------------------------------------ settings ----
     def open_settings(self) -> None:

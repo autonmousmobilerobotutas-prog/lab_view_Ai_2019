@@ -199,7 +199,7 @@
       "id": "MD2-POWER-DOMAINS",
       "components": ["md2", "power_12v", "myrio"],
       "topics": ["power", "motor supply", "servo supply"],
-      "search_terms": ["md2 power", "connect md2", "j7", "j8"],
+      "search_terms": ["md2 power", "motor power", "servo power", "connect md2", "j7", "j8"],
       "statement": "The MD2 reference distinguishes J7 motor-battery input from separately reviewed J8 servo power.",
       "condition": "This is a logical datasheet distinction, not an approved wiring instruction for an unidentified physical revision.",
       "evidence_level": "documented_reference",
