@@ -167,10 +167,9 @@ def _load_evidence(path: Path | None) -> tuple[NativeEvidence | None, tuple[str,
         return None, ("NATIVE_EVIDENCE_INVALID: reviewer is required",)
     if not isinstance(recorded_at, str) or not recorded_at.strip():
         return None, ("NATIVE_EVIDENCE_INVALID: recorded_at is required",)
-    if not any(
-        test.get("case") == "2 + 3" and test["observed"] == 5 for test in tests
-    ):
-        return None, ("NATIVE_FUNCTIONAL_TEST_MISSING: record the 2 + 3 = 5 case",)
+    for case, result in (("2 + 3", 5), ("-1 + 0", -1)):
+        if not any(test.get("case") == case and test["observed"] == result for test in tests):
+            return None, (f"NATIVE_FUNCTIONAL_TEST_MISSING: record the {case} = {result} case",)
     artifact = resolved.with_name(M0_ARTIFACT)
     try:
         if artifact.resolve(strict=True) != artifact or not artifact.is_file():

@@ -1,6 +1,38 @@
 # Project continuation
 
-## Current checkpoint — Milestone 5A native LabVIEW preparation
+## Current checkpoint — Milestone 5A scripting diagnosis
+
+- Branch `feat/milestone-5a-m0-diagnostics` builds on [PR #33](https://github.com/autonmousmobilerobotutas-prog/lab_view_Ai_2019/pull/33) at `7687cb4`.
+- NI License Manager 4.4 showed **LabVIEW 2019 → Development System →
+  Licensed**. LabVIEW remains 32-bit `19.0f2`. The VI Server checkbox and the
+  manually created scalar Add save/reopen/run check remain unverified.
+- The exact NI Community sample was still in ActiveX `eRunTopLevel`
+  (execution state `2`) after the earlier client timeout. Its native diagram
+  export showed a **File Dialog** and described opening and running the
+  generated VI. A bounded `Abort` on that sample returned it to `eIdle`
+  (`1`). This confirms the timeout left the server-side VI running.
+  The exact wait within that interactive sequence was unobserved.
+  Error `0x408` affected enumeration of loaded VIs. The explicit sample
+  path still opened and its state could be read.
+- A distinct, installed LabVIEW 2019 `Creating New VI From Scratch.vi`
+  example with **Operation = Add** returned from asynchronous Run and
+  reached idle within the bounded poll. LabVIEW opened a new front panel
+  and block diagram. Its design uses an array and arithmetic subVI.
+  The editor capture timed out and Save As did not expose a usable dialog.
+- **Scalar Add M0 remains blocked.** No saved, reopened `Add_Two_Numbers.vi`,
+  functional cases or generated-VI SHA-256 were obtained. The evidence
+  validator now requires both specified arithmetic cases before accepting
+  a reviewed M0 record. The native runner remains gated.
+- Windows validation passed with **427 tests and 5 existing
+  symlink-permission skips**. The 21 focused tests, Ruff, compilation,
+  doctor, and the diff check passed.
+- Next, resume on the visible local LabVIEW editor. Confirm the VI Scripting
+  checkbox and manually save, reopen and run a simple host Add VI. Then use
+  the [BuilderProbe procedure](../../native_labview/README.md) with an explicit
+  output path and no dialog or automatic run. Reopen the exact scalar artifact
+  and record both arithmetic cases before enabling any runner.
+
+## Previous checkpoint — Milestone 5A native LabVIEW preparation
 
 - Branch `feat/milestone-5a-native-add-vi` builds on [PR #32](https://github.com/autonmousmobilerobotutas-prog/lab_view_Ai_2019/pull/32) at `d553c2e`.
 - **M0 blocked.** Windows reported a 32-bit LabVIEW 2019 executable at
