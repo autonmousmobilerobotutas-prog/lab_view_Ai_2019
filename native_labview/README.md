@@ -1,9 +1,10 @@
 # Windows LabVIEW 2019 M0 BuilderProbe — manual proof package
 
-**M0 STATUS: NOT EXECUTED.** This worktree is Omarchy/Linux and has no LabVIEW
-installation. Nothing in this repository is a real VI, and the Python bridge
-never creates a `.vi`. Native generation remains blocked until a qualified
-Windows machine produces the evidence described here and it is reviewed.
+**M0 STATUS: BLOCKED.** The Windows 2019 editor accepted local ActiveX VI
+references, but the scripting example did not return a generated VI. Native
+generation requires a saved host Add VI, a fresh reopen, and a functional test.
+See the [project continuation](../docs/agents/PROJECT_CONTINUATION.md) for
+the observed environment and the next checkpoint.
 
 This document is the operator procedure for the required M0 experiment. It
 records the exact GUI actions to perform, what to capture, and what counts as
@@ -16,7 +17,7 @@ the project:
 
 1. VI Scripting functions, properties and methods are available and licensed.
 2. A manually built `BuilderProbe.vi` can create a blank VI, add two DBL
-   controls (`A`, `B`), add a DBL indicator (`Sum`), add a native Add primitive,
+   controls (`A`, `B`), add a DBL indicator (`Result`), add a native Add primitive,
    resolve its terminals and create the three required wires.
 3. The generated `Add_Two_Numbers.vi` is saved, all VI Server references are
    closed, and the VI is reopened from disk.
@@ -117,10 +118,10 @@ modify this VI.
 6. Build the probe so it performs this sequence:
    - create a new blank VI,
    - add two DBL controls named `A` and `B`,
-   - add one DBL indicator named `Sum`,
+   - add one DBL indicator named `Result`,
    - add the native **Programming → Numeric → Add** primitive,
    - resolve the Add inputs/output and create wires `A → x`, `B → y`,
-     `Add result → Sum`,
+     `Add result → Result`,
    - save the target as `Add_Two_Numbers.vi` under the evidence folder,
    - close every reference it opened,
    - reopen the saved target and report success or the native error.
@@ -138,9 +139,9 @@ Do not substitute a placeholder VI or a Python-written binary.
 1. Close the generated VI and all references, then reopen
    `Add_Two_Numbers.vi` from disk in LabVIEW.
 2. Confirm the Run arrow is not broken. Screenshot the block diagram.
-3. On the front panel, enter `A = 2`, `B = 3`; run; record `Sum = 5`.
+3. On the front panel, enter `A = 2`, `B = 3`; run; record `Result = 5`.
    Screenshot the result.
-4. Enter `A = -1`, `B = 0`; run; record `Sum = -1`. Screenshot the result.
+4. Enter `A = -1`, `B = 0`; run; record `Result = -1`. Screenshot the result.
 5. Record each case in `functional_tests` in the evidence JSON with numeric
    `expected`, numeric `observed` and `passed: true` only when observed equals
    expected.

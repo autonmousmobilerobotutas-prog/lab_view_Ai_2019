@@ -1,6 +1,49 @@
 # Project continuation
 
-## Current checkpoint — Milestone 4B sensor diagnostics
+## Current checkpoint — Milestone 5A native LabVIEW preparation
+
+- Branch `feat/milestone-5a-native-add-vi` builds on [PR #32](https://github.com/autonmousmobilerobotutas-prog/lab_view_Ai_2019/pull/32) at `d553c2e`.
+- **M0 blocked.** Windows reported a 32-bit LabVIEW 2019 executable at
+  version `19.0f2`. The local ActiveX server returned the same version and
+  opened installed NI examples with an idle, editable VI reference. NI VI
+  Scripting examples are installed. Development license usability and
+  the VI Server scripting setting could not be confirmed in the editor.
+- The published NI Add scripting example opened through ActiveX, but its
+  synchronous Run call did not return within 12 seconds. The editor window
+  capture timed out, and the VI Server denied access to the loaded-VI list
+  with LabVIEW error `0x408`. The cause of the scripting timeout remains
+  unconfirmed. A separate save-copy of the installed arithmetic example
+  did complete. A fresh ActiveX client reopened it in edit mode and read
+  saved format `19.0`. Reference-copy SHA-256
+  `aaa574ee3bcaa3148b83f928e74309724e82290ae3eda706a729853e3565c2d4`.
+  No `Add_Two_Numbers.vi` was generated, no reopen or arithmetic test passed
+  on a generated artifact, and no generated hash exists.
+- **Generate VI Plan** and **Validate Specification** use the existing
+  planner and schema/graph checks. **Build Native VI** checks current approval,
+  local host target, and the single-Add shape, then reports the missing native
+  prerequisites. **View Verification Result** shows the evidence ladder.
+  Opening a generated VI requires a completed native artifact. Mock reports
+  remain available through the existing approved mock build workflow.
+- The native approval gate requires reviewed evidence of a usable development
+  license, 32-bit LabVIEW 2019 scripting, the reopened artifact, and the
+  `2 + 3 = 5` case. The local saved Add VI must match its recorded SHA-256.
+  No native runner is wired in. No myRIO, FPGA, sensor, or motor action was
+  performed in this milestone.
+- Windows validation: **426 passed, 5 existing symlink-permission skips**.
+  Ruff, compileall, doctor, and the diff check passed.
+- Next, open LabVIEW 2019 interactively on the Windows desktop. Confirm the
+  development license in NI License Manager, confirm VI Scripting in **Tools
+  → Options → VI Server**, and create and run a blank host VI in a private
+  folder to separate editor/license problems from scripting failures. Then
+  follow the [BuilderProbe worksheet](../../native_labview/M0_WORKSHEET.md)
+  and [procedure](../../native_labview/README.md) to generate the host Add VI,
+  inspect its panel and wiring, reopen it, and record functional results
+  and hashes before wiring a runner to the approved-job queue.
+- References: [NI ActiveX support](https://www.ni.com/docs/ar-SD/csh?context=lvcore_lvconcepts_using_activex_with_labview),
+  [NI VI Server options](https://www.ni.com/docs/ar-SD/csh?context=lvcore_lvdialog_vi_server_config_options)
+  and [NI Add scripting example](https://forums.ni.com/t5/Example-Code/Programmatically-create-a-LabVIEW-VI/ta-p/3494944).
+
+## Previous checkpoint — Milestone 4B sensor diagnostics
 
 - Branch `feat/milestone-4b-sensor-diagnostics` builds on [PR #31](https://github.com/autonmousmobilerobotutas-prog/lab_view_Ai_2019/pull/31) at `68673dd`.
 - **Real external sensor verification: BLOCKED — NOT WIRED.** The controller's

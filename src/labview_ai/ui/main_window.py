@@ -36,6 +36,8 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from labview_ai.bridge import SpecValidation, validate_spec
+from labview_ai.bridge.native_adapter import native_add_supported
 from labview_ai.contracts import (
     BuilderPort,
     BuildResult,
@@ -287,6 +289,8 @@ class MainWindow(QMainWindow):
         self.chat_panel.planRequested.connect(self.start_plan)
         self.chat_panel.robotQuestionRequested.connect(self.start_robot_question)
         self.chat_panel.approveRequested.connect(self.start_build)
+        self.chat_panel.validate_button.clicked.connect(self.validate_specification)
+        self.chat_panel.native_button.clicked.connect(self.start_native_request)
         self.chat_panel.reviseRequested.connect(self._on_revise)
         self.build_panel.cancel_button.clicked.connect(self.cancel_active_job)
         self.refresh_button.clicked.connect(self.refresh_status)
@@ -606,6 +610,49 @@ class MainWindow(QMainWindow):
         self.chat_panel.focus_prompt()
 
     # --------------------------------------------------------------- build ---
+    def _show_vi_diagnostics(self, message: str) -> None:
+        self.inspector_tabs.setCurrentIndex(1)
+        self.build_panel.append_diagnostic(message)
+        self.build_panel.show_diagnostics()
+
+    def validate_specification(self) -> SpecValidation | None:
+        plan = self.chat_panel.current_plan()
+        if plan is None or plan.spec is None:
+            self._show_vi_diagnostics("SPEC_MISSING: generate a VI plan first.")
+            return None
+        report = validate_spec(plan.spec)
+        if not report.ok:
+            self._show_vi_diagnostics("\n".join(report.diagnostics))
+            return None
+        self._show_vi_diagnostics("SPEC_VALID: local schema and graph checks passed. No VI was built.")
+        return report
+
+    def start_native_request(self) -> None:
+        if self._jobs or not self.chat_panel.can_approve():
+            self._show_vi_diagnostics("NATIVE_APPROVAL_REQUIRED: review and approve the current plan.")
+            return
+        if self.target() != "host":
+            self._show_vi_diagnostics("NATIVE_TARGET_UNSUPPORTED: use the local host target.")
+            return
+        report = self.validate_specification()
+        if report is None:
+            return
+        if not native_add_supported(report):
+            self._show_vi_diagnostics(
+                "NATIVE_SCOPE_UNSUPPORTED: the milestone covers one host DBL Add node "
+                "with inputs A and B and one result indicator."
+            )
+            return
+        readiness = getattr(self._builder, "native_readiness", None)
+        details = readiness().diagnostics if callable(readiness) else ()
+        self._show_vi_diagnostics(
+            "\n".join((
+                "NATIVE_BUILD_BLOCKED: native Add VI generation requires a verified M0 "
+                "save, reopen, functional test and Windows dispatcher.",
+                *details,
+            ))
+        )
+
     def start_build(self) -> None:
         """Call the builder for an explicitly approved, valid plan only."""
         if "plan" in self._jobs or "build" in self._jobs or "robot" in self._jobs:

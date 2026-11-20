@@ -5,6 +5,18 @@ from qtutil import wait_until
 from labview_ai.workspace import SessionStore
 
 
+def test_validation_and_native_request_never_call_mock_builder(make_window):
+    window = make_window(FakePlanner([valid_plan()]))
+    window.chat_panel.prompt_edit.setPlainText("Add two numbers")
+    window.start_plan()
+    assert wait_until(lambda: window.chat_panel.current_plan() is not None)
+    window.chat_panel.validate_button.click()
+    assert "SPEC_VALID" in window.build_panel.diagnostics_text()
+    window.chat_panel.reviewed_checkbox.setChecked(True)
+    window.chat_panel.native_button.click()
+    assert "NATIVE" in window.build_panel.diagnostics_text()
+    assert window._builder.calls == []
+
 def _approved(window):
     window.chat_panel.prompt_edit.setPlainText("add two numbers")
     window.start_plan()

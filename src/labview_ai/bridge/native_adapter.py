@@ -18,11 +18,13 @@ import os
 import platform
 import re
 from dataclasses import dataclass
+from hashlib import file_digest
 from pathlib import Path
 from typing import Protocol
 
 from .adapter import AdapterResult, JobContext
 from .errors import BuildTimeoutError
+from .spec import SpecValidation
 from .util import truncate
 
 EVIDENCE_ENV = "LABVIEW_AI_M0_EVIDENCE"
@@ -30,6 +32,8 @@ DISPATCHER_ENV = "LABVIEW_AI_NATIVE_DISPATCHER"
 EVIDENCE_SCHEMA = "labview-ai-m0-evidence/v1"
 _SHA256 = re.compile(r"^[0-9a-f]{64}$")
 MAX_EVIDENCE_BYTES = 64 * 1024
+MAX_M0_VI_BYTES = 16 * 1024 * 1024
+M0_ARTIFACT = "Add_Two_Numbers.vi"
 
 
 class NativeRunner(Protocol):
@@ -56,6 +60,22 @@ class NativeReadiness:
     available: bool
     diagnostics: tuple[str, ...]
     evidence: NativeEvidence | None = None
+
+
+def native_add_supported(validation: SpecValidation) -> bool:
+    """Check the planned M0 graph subset. Readiness is a separate requirement."""
+    spec = validation.spec
+    if not validation.ok or validation.target != "host" or spec is None:
+        return False
+    return (
+        validation.node_keys == ("numeric.add",)
+        and sorted((pin["name"], pin["data_type"]) for pin in spec["controls"])
+        == [("A", "DBL"), ("B", "DBL")]
+        and len(spec["indicators"]) == 1
+        and spec["indicators"][0]["name"] in {"Result", "Sum"}
+        and spec["indicators"][0]["data_type"] == "DBL"
+        and len(spec["connections"]) == 3
+    )
 
 
 def _load_evidence(path: Path | None) -> tuple[NativeEvidence | None, tuple[str, ...]]:
@@ -98,14 +118,18 @@ def _load_evidence(path: Path | None) -> tuple[NativeEvidence | None, tuple[str,
     scripting = labview.get("vi_scripting_enabled")
     if year != 2019:
         return None, ("NATIVE_EVIDENCE_INVALID: labview.year must be 2019",)
-    if bitness not in (32, 64):
-        return None, ("NATIVE_EVIDENCE_INVALID: labview.bitness must be 32 or 64",)
+    if type(bitness) is not int or bitness != 32:
+        return None, ("NATIVE_EVIDENCE_INVALID: labview.bitness must be 32 for this milestone",)
     if not isinstance(version, str) or not version:
         return None, ("NATIVE_EVIDENCE_INVALID: labview.version is required",)
     if scripting is not True:
         return None, (
             "NATIVE_EVIDENCE_INVALID: labview.vi_scripting_enabled is not true",
         )
+    if labview.get("development_license_usable") is not True:
+        return None, ("NATIVE_LICENSE_UNVERIFIED: development license evidence is required",)
+    if data.get("reopened_in_labview") is not True:
+        return None, ("NATIVE_REOPEN_UNVERIFIED: reopen the saved VI in LabVIEW 2019",)
     generated_hash = data.get("generated_vi_sha256")
     if not isinstance(generated_hash, str) or not _SHA256.fullmatch(generated_hash):
         return None, (
@@ -143,6 +167,27 @@ def _load_evidence(path: Path | None) -> tuple[NativeEvidence | None, tuple[str,
         return None, ("NATIVE_EVIDENCE_INVALID: reviewer is required",)
     if not isinstance(recorded_at, str) or not recorded_at.strip():
         return None, ("NATIVE_EVIDENCE_INVALID: recorded_at is required",)
+    if not any(
+        test.get("case") == "2 + 3" and test["observed"] == 5 for test in tests
+    ):
+        return None, ("NATIVE_FUNCTIONAL_TEST_MISSING: record the 2 + 3 = 5 case",)
+    artifact = resolved.with_name(M0_ARTIFACT)
+    try:
+        if artifact.resolve(strict=True) != artifact or not artifact.is_file():
+            raise OSError
+        if artifact.stat().st_size > MAX_M0_VI_BYTES:
+            return None, ("NATIVE_ARTIFACT_INVALID: the M0 VI exceeds the size limit",)
+        with artifact.open("rb") as stream:
+            if stream.read(4) != b"RSRC":
+                return None, (
+                    "NATIVE_ARTIFACT_INVALID: the saved file is not a VI resource",
+                )
+            stream.seek(0)
+            actual = file_digest(stream, "sha256").hexdigest()
+    except (OSError, RuntimeError):
+        return None, ("NATIVE_ARTIFACT_MISSING: keep the saved VI beside the M0 evidence",)
+    if actual != generated_hash:
+        return None, ("NATIVE_ARTIFACT_HASH_MISMATCH: the saved VI differs from the reviewed hash",)
     return (
         NativeEvidence(
             labview_year=2019,

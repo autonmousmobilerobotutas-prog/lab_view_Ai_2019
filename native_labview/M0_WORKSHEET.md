@@ -28,7 +28,7 @@ property/method terminal names and types. Do not guess; copy what LabVIEW shows.
 | Create/open target VI | | | | | |
 | Add DBL control A | | | | | |
 | Add DBL control B | | | | | |
-| Add DBL indicator Sum | | | | | |
+| Add DBL indicator Result | | | | | |
 | Place native Add | | | | | |
 | Resolve Add terminals | | | | | |
 | Create three wires | | | | | |
@@ -46,14 +46,14 @@ Record any class cast used, any missing property/method and the exact error code
 | Reopened from disk in LabVIEW | | |
 | Run arrow not broken | | |
 | Two DBL controls A/B present | | |
-| DBL indicator Sum present | | |
+| DBL indicator Result present | | |
 | Add primitive and three wires present | | |
 | SHA-256 of generated VI (`Get-FileHash`) | | |
 | SHA-256 of BuilderProbe.vi | | |
 
 ## D. Functional tests
 
-| A | B | Expected Sum | Observed Sum | Pass? | Screenshot |
+| A | B | Expected Result | Observed Result | Pass? | Screenshot |
 | --- | --- | --- | --- | --- | --- |
 | 2 | 3 | 5 | | | |
 | -1 | 0 | -1 | | | |
@@ -78,4 +78,5 @@ VI cannot be reopened.
 - Evidence folder path (outside Git):
 - `m0_passed` set to true only after A–F are complete: yes / no
 
-**Current status: NOT EXECUTED.**
+**Current status: BLOCKED.** Local automation opened an existing example.
+The generated VI, saved-file reopen, and arithmetic cases are still pending.

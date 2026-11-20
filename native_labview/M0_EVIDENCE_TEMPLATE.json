@@ -5,7 +5,8 @@
     "Copy this file OUTSIDE the public Git tree and fill it on the genuine Windows LabVIEW 2019 machine.",
     "Do not set m0_passed=true until the generated VI has been reopened and both functional cases pass.",
     "Do not add .vi files, screenshots, NI/Studica binaries, license data or private paths to the repository.",
-    "generated_vi_sha256 must be the lowercase SHA-256 of the actual reopened Add_Two_Numbers.vi.",
+    "Keep Add_Two_Numbers.vi beside this JSON and record its lowercase SHA-256 after reopening.",
+    "Record the 2 + 3 test under case '2 + 3' and verify the editor license can save and run.",
     "The Python native adapter rejects this file while m0_passed is false and no native runner is implemented."
   ],
   "labview": {
@@ -13,6 +14,7 @@
     "bitness": null,
     "version": "",
     "vi_scripting_enabled": false,
+    "development_license_usable": false,
     "myrio_toolkit_installed": null
   },
   "environment": {
@@ -28,6 +30,7 @@
     "failures": []
   },
   "generated_vi_sha256": "",
+  "reopened_in_labview": false,
   "functional_tests": [],
   "artifacts_outside_repository": [
     "C:\\Users\\<you>\\labview-ai-evidence\\M0-YYYYMMDD\\BuilderProbe.vi",

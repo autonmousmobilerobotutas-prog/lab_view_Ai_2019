@@ -43,6 +43,7 @@ from .manifests import (
     ResultEnvelope,
     rejected_result,
 )
+from .native_adapter import native_add_supported
 from .paths import WorkspaceLayout, normalize_relative
 from .registry import REGISTRY_REVISION
 from .spec import SpecValidation, target_support, validate_spec
@@ -217,6 +218,12 @@ class JobQueue:
                 raise BuilderUnavailableError(
                     "the native LabVIEW 2019 builder is not available",
                     diagnostics=diagnostics,
+                    job_id=_safe_job_id(job_id, allow_none=True),
+                )
+            if not native_add_supported(validation):
+                raise UntrustedNodeError(
+                    "spec is outside the native host Add subset",
+                    diagnostics=("NATIVE_SCOPE_UNSUPPORTED: use a single host DBL Add graph",),
                     job_id=_safe_job_id(job_id, allow_none=True),
                 )
             if validation.unverified_native_nodes:
