@@ -51,7 +51,7 @@ def test_workspace_exposes_component_layout_and_history_pages(make_window):
     window = make_window()
     titles = [window.workspace_tabs.tabText(i) for i in range(window.workspace_tabs.count())]
     assert titles == ["Assistant", "Components", "Layout", "History", "Overview",
-                      "Research & Sources", "myRIO Connection"]
+                      "Research & Sources", "myRIO Connection", "Sensor Diagnostics"]
     assert window.inspector_tabs.count() == 2
 
 
