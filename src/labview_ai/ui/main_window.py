@@ -57,6 +57,7 @@ from labview_ai.ui.myrio_panel import MyRIOPanel
 from labview_ai.ui.ports import LoadedPorts, load_ports
 from labview_ai.ui.project_panel import ProjectPanel
 from labview_ai.ui.research_panel import ResearchPanel
+from labview_ai.ui.sensor_panel import SensorPanel
 from labview_ai.ui.states import CANCEL_EXPLANATION, describe_build, plan_status_short
 from labview_ai.ui.theme import apply_theme
 from labview_ai.ui.workers import FunctionJob
@@ -239,6 +240,8 @@ class MainWindow(QMainWindow):
         self.workspace_tabs.addTab(self.research_panel, "Research & Sources")
         self.myrio_panel = MyRIOPanel(self._pool, self)
         self.workspace_tabs.addTab(self.myrio_panel, "myRIO Connection")
+        self.sensor_panel = SensorPanel(self._settings, self)
+        self.workspace_tabs.addTab(self.sensor_panel, "Sensor Diagnostics")
         self.components_panel.sources_requested.connect(self.open_component_sources)
         self.dashboard.open_category.connect(self.open_component_category)
         self.dashboard.open_section.connect(self.open_workspace_section)
@@ -911,6 +914,7 @@ class MainWindow(QMainWindow):
 
     def shutdown(self, timeout_ms: int = 5000) -> None:
         """Cancel outstanding jobs and wait for the pool so close() is clean."""
+        self.sensor_panel.stop_simulation()
         for job in self._jobs.values():
             job.cancel()
         self._pool.waitForDone(timeout_ms)

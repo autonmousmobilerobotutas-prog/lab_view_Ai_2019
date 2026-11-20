@@ -1,6 +1,38 @@
 # Project continuation
 
-## Current checkpoint — Milestone 4A read-only myRIO connection
+## Current checkpoint — Milestone 4B sensor diagnostics
+
+- Branch `feat/milestone-4b-sensor-diagnostics` builds on [PR #31](https://github.com/autonmousmobilerobotutas-prog/lab_view_Ai_2019/pull/31) at `68673dd`.
+- **Real external sensor verification: BLOCKED — NOT WIRED.** The controller's
+  USB identity was verified in 4A. No external sensor was read, no actuator
+  was commanded, and no VI, target software or FPGA configuration was deployed.
+- Launch `python -m labview_ai.ui` and open **Sensor Diagnostics**. Pick a
+  sensor and start simulation at 1–20 Hz. Select a channel for the rolling
+  chart. Record and export CSV with UTC observation time, simulated elapsed
+  time, sensor, channel, units and `SIMULATED` provenance on every row. Each
+  recording holds up to 6,000 samples in memory. The webcam shows frame
+  markers without capturing images.
+- Use **Configuration & Wiring** to save the reported model, revision,
+  proposed resource and simulation rate. Use **Pin Reservations** to record
+  known MXP owners by side. Conflicts are shown against the saved or drafted
+  sensor routes and the team-entered reservations. The app saves these
+  settings locally and does not apply them to the controller. Unknown sensor
+  connector assignments and supply requirements stay unknown.
+- The read-only acquisition interface covers capability and connection
+  states, rate limits, timeout handling, finite values, fresh timestamps and
+  status logging. Adapters must enforce the provided I/O timeout. The app ships
+  with a disabled hardware adapter and no live external sensor transport.
+- Windows validation: **421 passed, 5 existing symlink-permission skips**.
+  Ruff, compilation, doctor, and the diff check passed. A native Qt source
+  smoke run rendered an IMU chart and recorded simulated data at 20 Hz.
+- Before a supervised external read, identify the exact sensor and board
+  revisions, verify the wiring and supply against vendor documentation, record
+  the actual reservations and target software, and agree on a bounded test.
+  Keep actuator power isolated. Record physical evidence separately from CSV
+  simulation. See the [NI myRIO-1900 guide](https://download.ni.com/support/manuals/376047c.pdf)
+  and [Kauai Labs navX-Micro guide](https://pdocs.kauailabs.com/navx-micro/wp-content/uploads/2019/02/navx-micro_robotics_navigation_sensor_user_guide.pdf).
+
+## Previous checkpoint — Milestone 4A read-only myRIO connection
 
 - Branch `feat/milestone-4a-myrio-connection` builds on [PR #30](https://github.com/autonmousmobilerobotutas-prog/lab_view_Ai_2019/pull/30) at `fb90be9`.
 - Run `python -m labview_ai.ui` and open **myRIO Connection**. For USB,
@@ -32,15 +64,6 @@
   [2019 Toolkit requirements](https://www.ni.com/pdf/manuals/375387f.html),
   [NI session initialization](https://www.ni.com/docs/en-US/bundle/ni-system-configuration-function-reference-for-labwindows-cvi/page/topics/nisyscfginitializesession.html)
   and [NI system property reads](https://www.ni.com/docs/en-US/bundle/ni-system-configuration-function-reference-for-labwindows-cvi/page/topics/nisyscfggetsystemproperty.html).
-
-### Milestone 4B preparation
-
-Start supervised sensor diagnostics in a separate milestone. Before a live
-read, confirm the controller in NI MAX, record the target software
-configuration, and verify the exact sensor model, wiring and voltage against
-approved documentation. Then define the permitted reads, timeouts and clear
-failure states. Keep actuator outputs disabled and record physical checks
-separately from software tests.
 
 ## Previous checkpoint — Milestone 3C Windows release candidate
 
