@@ -53,6 +53,7 @@ from labview_ai.ui.health import (
     PlatformCapability,
     current_capability,
 )
+from labview_ai.ui.myrio_panel import MyRIOPanel
 from labview_ai.ui.ports import LoadedPorts, load_ports
 from labview_ai.ui.project_panel import ProjectPanel
 from labview_ai.ui.research_panel import ResearchPanel
@@ -236,6 +237,8 @@ class MainWindow(QMainWindow):
             self._research_store, self.components_panel.components, self._pool, self
         )
         self.workspace_tabs.addTab(self.research_panel, "Research & Sources")
+        self.myrio_panel = MyRIOPanel(self._pool, self)
+        self.workspace_tabs.addTab(self.myrio_panel, "myRIO Connection")
         self.components_panel.sources_requested.connect(self.open_component_sources)
         self.dashboard.open_category.connect(self.open_component_category)
         self.dashboard.open_section.connect(self.open_workspace_section)

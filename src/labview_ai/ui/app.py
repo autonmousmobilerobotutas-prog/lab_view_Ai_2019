@@ -12,6 +12,7 @@ Usage::
 from __future__ import annotations
 
 import argparse
+import multiprocessing
 import os
 import sys
 import time
@@ -86,6 +87,7 @@ def _build_parser() -> argparse.ArgumentParser:
 
 
 def run(argv: Sequence[str] | None = None) -> int:
+    multiprocessing.freeze_support()
     raw = list(sys.argv if argv is None else argv)
     args, qt_args = _build_parser().parse_known_args(raw[1:])
 

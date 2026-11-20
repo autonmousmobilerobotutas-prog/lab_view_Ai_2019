@@ -1,6 +1,48 @@
 # Project continuation
 
-## Current checkpoint — Milestone 3C Windows release candidate
+## Current checkpoint — Milestone 4A read-only myRIO connection
+
+- Branch `feat/milestone-4a-myrio-connection` builds on [PR #30](https://github.com/autonmousmobilerobotutas-prog/lab_view_Ai_2019/pull/30) at `fb90be9`.
+- Run `python -m labview_ai.ui` and open **myRIO Connection**. For USB,
+  select **Detect myRIO** to check the Windows NI USBLAN adapter. When it
+  matches the default subnet and the address field is empty, the panel fills
+  in the default USB address. For Ethernet, enter the controller's known
+  private IPv4 address from NI MAX or the documented network configuration.
+  Select **Test Connection** for either route.
+- **Test Connection** reads the model, firmware and OS through NI System
+  Configuration. The displayed result is timestamped. Failed tests clear
+  the displayed identity and details. The last successful timestamp stays
+  visible for the same selected address. The panel does not poll in the background.
+- **Check NI Software** checks standard Windows installation locations,
+  executable bitness and NI package entries. Confirm target visibility in
+  NI MAX under **Remote Systems**. **Export Diagnostics** saves status,
+  timestamps and host checks without network identifiers or raw device strings.
+- Physical USB test through the desktop panel on Windows at **2026-11-20 05:28:26 UTC** retrieved model
+  `myRIO-1900`, firmware `8.8.0f0` and OS `Linux-ARMv7-A` through the
+  installed NI API. Local inventory found 32-bit LabVIEW 2019, 2019 and 2021
+  toolkit package entries, 2019 Real-Time and target support, CompactRIO,
+  NI MAX and the NI System Configuration runtime.
+- Ethernet, NI MAX target visibility, licensing and the installed target
+  software set remain unverified. The test performed no firmware changes,
+  deployment, FPGA writes or actuator commands. The existing Windows
+  executable remains the internal 3C candidate.
+- Windows source validation: **406 passed, 5 existing symlink-permission
+  skips**. Ruff, compileall, doctor and the diff check passed.
+- NI references: [Default USB connection and NI MAX](https://knowledge.ni.com/KnowledgeArticleDetails?id=kA00Z000000P8bpSAC&l=en-US),
+  [2019 Toolkit requirements](https://www.ni.com/pdf/manuals/375387f.html),
+  [NI session initialization](https://www.ni.com/docs/en-US/bundle/ni-system-configuration-function-reference-for-labwindows-cvi/page/topics/nisyscfginitializesession.html)
+  and [NI system property reads](https://www.ni.com/docs/en-US/bundle/ni-system-configuration-function-reference-for-labwindows-cvi/page/topics/nisyscfggetsystemproperty.html).
+
+### Milestone 4B preparation
+
+Start supervised sensor diagnostics in a separate milestone. Before a live
+read, confirm the controller in NI MAX, record the target software
+configuration, and verify the exact sensor model, wiring and voltage against
+approved documentation. Then define the permitted reads, timeouts and clear
+failure states. Keep actuator outputs disabled and record physical checks
+separately from software tests.
+
+## Previous checkpoint — Milestone 3C Windows release candidate
 
 - Branch `feat/milestone-3c-windows-release`, built from implementation commit
   `f28d373187be56e6167a9ad92a442025a0b3a177`. Published parent is
@@ -42,9 +84,6 @@
    remain open, as do first-party distribution terms. After these checks,
    prepare and test the installer and publish signed release assets. The
    local archive is an internal candidate.
-
-Milestone 4, the read-only NI myRIO connection center, is the next
-development milestone after the 3C promotion gate.
 
 ## Previous checkpoint — Milestone 3B
 
