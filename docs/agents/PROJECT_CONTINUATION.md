@@ -1,6 +1,42 @@
 # Project continuation
 
-## Current checkpoint — Milestone 5A scripting diagnosis
+## Current checkpoint — Milestone 6A electrical engineering
+
+- Branch `feat/milestone-6a-electrical-engineering` builds on [PR #34](https://github.com/autonmousmobilerobotutas-prog/lab_view_Ai_2019/pull/34) at `8be7cfd`.
+- From the Windows source app, open **Electrical Engineering → Driver boards**. Add one row per
+  physical driver, with a unique board label, exact model, revision, channel
+  count and cited voltage/current ratings. In **Motor allocation**, assign FL, FR, RL and RR by board
+  and zero-based channel. Enter the motor label, direction convention, cited
+  ratings, proposed motor rail and encoder resource. For an MXP-MD2, the
+  reference displays the logical PWM, enable, direction and encoder resources.
+- **Plan review** counts distinct assignments backed by entered board data
+  and flags duplicate channels, shared controller resources, unsupported
+  wiring rows, and missing or incompatible specifications. It uses the
+  current Sensor Diagnostics routes and reservations. Save the plan locally.
+  A named desk review applies to the recorded draft and reservation set.
+  Physical verification remains pending.
+- **Supply budget** estimates running current, nominal input power and a
+  simultaneous motor-stall scenario from the entered, cited values. The two
+  budgets describe motor and logic rails. Separate lift and servo loads
+  require their own review. The wiring map is
+  an editable table with evidence and compatibility per proposed connection.
+  It does not generate a schematic or send any controller commands.
+- Pending physical work includes driver count, board revisions and the
+  VNH5019 carrier identity, motor model/rated voltage/current, actual battery
+  chemistry/full-charge voltage/capacity, sensor wiring, MXP and jumper
+  allocation, ground paths, harness and protection ratings, and independent
+  safe-stop review. The VNH5019 IC datasheet cannot establish a carrier
+  board's rating. See the [approved electrical design](../design/ELECTRICAL_POWER_AND_IO.md),
+  [NI myRIO-1900 guide](https://download.ni.com/support/manuals/376047c.pdf),
+  and [ST VNH5019A-E datasheet](https://www.st.com/resource/en/datasheet/vnh5019a-e.pdf).
+- LabVIEW M0 remains blocked at the 5A checkpoint. Milestone 6A performed no
+  live hardware reads or writes and used the existing desktop app from source.
+- Windows validation: **436 passed, 5 existing symlink-permission skips**.
+  The 20 focused tests passed after splitting the board and motor tables
+  into separate tabs. Native Qt confirmed all four motor rows fit at
+  1024 × 640. Ruff, compileall, doctor and the diff check passed.
+
+## Previous checkpoint — Milestone 5A scripting diagnosis
 
 - Branch `feat/milestone-5a-m0-diagnostics` builds on [PR #33](https://github.com/autonmousmobilerobotutas-prog/lab_view_Ai_2019/pull/33) at `7687cb4`.
 - NI License Manager 4.4 showed **LabVIEW 2019 → Development System →

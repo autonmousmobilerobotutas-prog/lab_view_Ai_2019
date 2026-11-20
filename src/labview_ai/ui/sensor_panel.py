@@ -25,6 +25,7 @@ from labview_ai.robot.sensor_profiles import (
     PROFILES,
     UNSELECTED,
     SensorConfig,
+    reserved_resources,
     wiring_review,
 )
 from labview_ai.robot.sensors import (
@@ -273,24 +274,7 @@ class SensorPanel(QWidget):
     def _review(self, *_):
         if not self._selected:
             return
-        existing = {}
-        for key, checkbox in self.reservation_checks.items():
-            if checkbox.isChecked():
-                port, owner = key.split("/", 1)
-                signals = MD2_RESERVATIONS.get(owner)
-                if signals is None:
-                    signals = tuple(
-                        resource.split("/", 1)[1]
-                        for profile in PROFILES.values()
-                        for resources in profile.routes.values()
-                        for resource in resources
-                        if resource.startswith(f"{port}/")
-                    )
-                for signal in signals:
-                    resource = f"{port}/{signal}"
-                    owners = existing.setdefault(resource, [])
-                    if owner not in owners:
-                        owners.append(owner)
+        existing = reserved_resources(self._checked_reservations())
         findings = wiring_review(
             self._selected,
             self._current_config(),
@@ -298,6 +282,15 @@ class SensorPanel(QWidget):
             self.configs,
         )
         self.review.setText("\n".join(findings))
+
+    def _checked_reservations(self):
+        return [key for key, checkbox in self.reservation_checks.items() if checkbox.isChecked()]
+
+    def reservation_snapshot(self):
+        configs = dict(self.configs)
+        if self._selected:
+            configs[self._selected] = self._current_config()
+        return reserved_resources(self._checked_reservations(), configs)
 
     def _save(self):
         self.configs[self._selected] = self._current_config()
@@ -309,11 +302,7 @@ class SensorPanel(QWidget):
             json.dumps(
                 {
                     "sensors": {key: asdict(config) for key, config in self.configs.items()},
-                    "reservations": [
-                        key
-                        for key, checkbox in self.reservation_checks.items()
-                        if checkbox.isChecked()
-                    ],
+                    "reservations": self._checked_reservations(),
                 }
             ),
         )
