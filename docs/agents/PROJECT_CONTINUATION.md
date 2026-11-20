@@ -1,6 +1,50 @@
 # Project continuation
 
-## Current checkpoint — Milestone 6A electrical engineering
+## Current checkpoint — Milestone 6B mechanical engineering
+
+- Branch `feat/milestone-6b-mechanical-engineering` builds on [PR #35](https://github.com/autonmousmobilerobotutas-prog/lab_view_Ai_2019/pull/35) at `c002453`.
+- In the Windows source app, open **Mechanical Engineering → Assembly**.
+  Choose a component and import an authorized local STEP, STL or triangulated
+  OBJ. Record file source and permission. Declare mesh units for STL/OBJ.
+  STEP is converted to millimeters by Open Cascade. The component tree selects,
+  highlights, hides and removes local references. Apply a translation in mm
+  and fixed-axis X/Y/Z rotations in degrees. Save local references, hashes,
+  placements, measurements and review records. The assembly reopens from these
+  settings and checks the source hashes again.
+- Native Windows Qt verified `62534.STEP` (11,208 triangles) and
+  `62688 DC Motor.stp` (1,664 triangles). The 62534 reference reloaded at
+  `X = 45 mm` with `Rz = 90°`. The deliberately separated two-reference
+  test reloaded with a **115.603 mm bounding-box gap**. These test poses
+  carry no installed fit meaning. The 62534 tessellated extents were
+  **64.000 × 45.338 × 41.529 mm**. The private test data and rendered
+  preview stayed outside Git.
+- **Review** highlights possible AABB overlap, contact between boxes, or a
+  lower bound on distance between separated boxes. It does not solve contact
+  between solids or full swept volumes. Measurements carry separate Measured
+  or Reference basis and evidence. A named inspection stage becomes stale
+  when the pose, measurements, local content or linked motor labels change.
+- **Four wheel mounts** records motor/bracket models, wheel centers/radii,
+  shaft axes, roller directions, hub/shaft dimensions, fastener/hole
+  information and frame/cable/tool clearance. It compares motor labels with
+  Electrical Engineering. **Measurements and lift** records guide alignment
+  and clearances. **Mass and stability** uses cited masses and floor contacts
+  to compute the static center of mass and signed support-edge margin for
+  one complete load case.
+- **Physical mechanical approval pending.** The chassis envelope remains a
+  reported estimate. Needed evidence includes actual bracket/fastener
+  dimensions, wheel traction directions and contacts, lift/guide sweep,
+  payload and battery masses and positions, measured clearances, and human
+  fit/strength review. LabVIEW M0 remains blocked. No hardware operated.
+- Windows validation: **443 passed, 5 existing symlink-permission skips**.
+  All 20 focused tests passed. Native Qt verified the provenance form and
+  viewport at 1024 × 640. Ruff, compileall, doctor and the diff check passed.
+- Next milestone: build an offline drivetrain kinematics and navigation
+  simulation. Require measured wheel centers, radii, roller/traction
+  directions and sign conventions for any robot-specific model. Test
+  full-rank identifiability and recovery from degenerate geometries before
+  enabling robot-specific predictions. Keep motion simulated.
+
+## Previous checkpoint — Milestone 6A electrical engineering
 
 - Branch `feat/milestone-6a-electrical-engineering` builds on [PR #34](https://github.com/autonmousmobilerobotutas-prog/lab_view_Ai_2019/pull/34) at `8be7cfd`.
 - From the Windows source app, open **Electrical Engineering → Driver boards**. Add one row per
