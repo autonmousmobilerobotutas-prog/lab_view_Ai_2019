@@ -145,6 +145,24 @@ MD2_RESERVATIONS = {
 }
 
 
+def reserved_resources(checked, configs=None) -> dict[str, tuple[str, ...]]:
+    """Resolve planned sensor ownership without asserting anything is wired."""
+    owners: dict[str, list[str]] = {}
+    for key in checked:
+        port, _, owner = key.partition("/")
+        if port not in {"MXP A", "MXP B"}:
+            continue
+        signals = ("*",) if owner == "Entire connector in use" else MD2_RESERVATIONS.get(owner, ())
+        for signal in signals:
+            owners.setdefault(f"{port}/{signal}", []).append(owner)
+    for sensor, config in (configs or {}).items():
+        profile = PROFILES.get(sensor)
+        if profile:
+            for resource in profile.routes.get(config.route, ()):
+                owners.setdefault(resource, []).append(profile.name)
+    return {resource: tuple(dict.fromkeys(labels)) for resource, labels in owners.items()}
+
+
 def wiring_review(
     sensor: str,
     config: SensorConfig,
@@ -167,8 +185,9 @@ def wiring_review(
         pin = next((pin for pin in pins_for("myrio", connector) if pin.signal == signal), None)
         detail = f" (NI controller pin {pin.identifier})" if pin else ""
         findings.append(f"Candidate resource: {resource}{detail}.")
-        if resource in existing:
-            findings.append(f"Conflict: {resource} is also reserved for {existing[resource]}.")
+        for reserved in (resource, f"{connector}/*"):
+            if reserved in existing:
+                findings.append(f"Conflict: {resource} is also reserved for {existing[reserved]}.")
         for other, proposal in configs.items():
             if other != sensor and other in PROFILES:
                 if resource in PROFILES[other].routes.get(proposal.route, ()):

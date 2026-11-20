@@ -48,6 +48,7 @@ from labview_ai.contracts import (
 from labview_ai.ui.build_panel import BuildPanel
 from labview_ai.ui.chat_panel import ChatPanel
 from labview_ai.ui.component_explorer import ComponentExplorer, Dashboard
+from labview_ai.ui.electrical_panel import ElectricalPanel
 from labview_ai.ui.health import (
     HealthProbe,
     OllamaProbe,
@@ -244,6 +245,11 @@ class MainWindow(QMainWindow):
         self.workspace_tabs.addTab(self.myrio_panel, "myRIO Connection")
         self.sensor_panel = SensorPanel(self._settings, self)
         self.workspace_tabs.addTab(self.sensor_panel, "Sensor Diagnostics")
+        self.electrical_panel = ElectricalPanel(
+            self._settings, self.components_panel.components, self.sensor_panel.reservation_snapshot,
+            self,
+        )
+        self.workspace_tabs.addTab(self.electrical_panel, "Electrical Engineering")
         self.components_panel.sources_requested.connect(self.open_component_sources)
         self.dashboard.open_category.connect(self.open_component_category)
         self.dashboard.open_section.connect(self.open_workspace_section)
@@ -778,6 +784,8 @@ class MainWindow(QMainWindow):
             self.refresh_history()
         elif self.workspace_tabs.widget(index) is self.dashboard:
             self.refresh_history()
+        elif self.workspace_tabs.widget(index) is self.electrical_panel:
+            self.electrical_panel.refresh_review()
 
     def new_session(self) -> None:
         if any(k in self._jobs for k in ("plan", "build", "robot")):
