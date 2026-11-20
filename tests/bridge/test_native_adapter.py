@@ -103,6 +103,20 @@ def test_native_evidence_rejects_failed_functional_test(tmp_path: Path) -> None:
     assert any("functional_tests[0]" in item for item in diagnostics)
 
 
+def test_native_evidence_requires_both_m0_arithmetic_cases(tmp_path: Path) -> None:
+    data = _evidence()
+    negative = data["functional_tests"].pop()
+    adapter = NativeDispatcherAdapter(
+        platform_name="Windows", evidence_path=_write_evidence(tmp_path, data)
+    )
+    assert any("-1 + 0 = -1" in item for item in adapter.readiness().diagnostics)
+
+    negative.update(expected=1, observed=1)
+    data["functional_tests"].append(negative)
+    _write_evidence(tmp_path, data)
+    assert any("-1 + 0 = -1" in item for item in adapter.readiness().diagnostics)
+
+
 def test_native_evidence_rejects_invalid_generated_hash(tmp_path: Path) -> None:
     data = _evidence()
     data["generated_vi_sha256"] = "not-a-hash"

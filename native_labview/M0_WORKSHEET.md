@@ -11,11 +11,12 @@ passed. Do not paste license keys, serial numbers or tokens.
 | Date/time | | |
 | Windows edition/build | | |
 | LabVIEW full version (`Help → About LabVIEW`) | | |
+| NI License Manager development-system status | | |
 | Bitness (32/64) | | |
 | myRIO Toolkit 2019 installed? | | |
 | VI Scripting option available? | | |
 | Exact Tools → Options → VI Server labels | | |
-| New VI can be saved and run? | | |
+| Manually created host Add VI saved, reopened and run? | | |
 
 ## B. Scripting discovery
 
@@ -78,5 +79,6 @@ VI cannot be reopened.
 - Evidence folder path (outside Git):
 - `m0_passed` set to true only after A–F are complete: yes / no
 
-**Current status: BLOCKED.** Local automation opened an existing example.
-The generated VI, saved-file reopen, and arithmetic cases are still pending.
+**Current status: BLOCKED.** The installed NI scratch example created a new
+array-arithmetic VI. The scalar Add VI, its saved-file reopen, and both
+arithmetic cases are pending.

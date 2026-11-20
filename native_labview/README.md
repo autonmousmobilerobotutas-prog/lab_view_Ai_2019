@@ -1,8 +1,8 @@
 # Windows LabVIEW 2019 M0 BuilderProbe — manual proof package
 
-**M0 STATUS: BLOCKED.** The Windows 2019 editor accepted local ActiveX VI
-references, but the scripting example did not return a generated VI. Native
-generation requires a saved host Add VI, a fresh reopen, and a functional test.
+**M0 STATUS: BLOCKED.** NI License Manager reports the LabVIEW 2019 development
+system as licensed. NI's installed scratch example scripted a new array-arithmetic
+VI. M0 still requires a saved scalar Add VI, a fresh reopen, and both functional tests.
 See the [project continuation](../docs/agents/PROJECT_CONTINUATION.md) for
 the observed environment and the next checkpoint.
 
@@ -75,17 +75,28 @@ Get-FileHash -Algorithm SHA256 .\Add_Two_Numbers.vi
 
 ## 3. Stage A — environment evidence (GUI actions)
 
-1. Launch LabVIEW 2019 from the intended installation.
+1. Open NI License Manager and verify **LabVIEW 2019 → Development System**
+   reports **Licensed**. Launch LabVIEW 2019 from the intended installation.
 2. Open **Help → About LabVIEW**. Screenshot the version and bitness.
 3. Open **Tools → Options → VI Server**. Screenshot the VI Scripting section.
 4. Record in the evidence JSON:
    - `labview.year: 2019`
    - exact `labview.version` string
-   - `labview.bitness: 32` or `64`
+   - `labview.bitness: 32` for this milestone
+   - `labview.development_license_usable: true` after checking the license and
+     saving and running a manually created host Add VI
    - `labview.vi_scripting_enabled: true` only if the required scripting
      options are actually enabled.
 
 Do not set `m0_passed` yet.
+
+The NI Community Add example has a **File Dialog** and starts the generated VI.
+A synchronous ActiveX `Run` can keep waiting after the client times out, and
+the already-started VI can keep running after the client exits. Use that sample
+only with a visible local editor. For automation, use a BuilderProbe that accepts
+the output path as an input, saves without dialogs, and returns without running
+the generated VI. Verify it separately after reopening. The observed `0x408`
+was on listing loaded VIs and did not prevent opening an explicit VI path.
 
 ## 4. Stage B — build BuilderProbe.vi manually in the LabVIEW editor
 
@@ -165,8 +176,10 @@ Required fields consumed by `NativeDispatcherAdapter`:
     "year": 2019,
     "bitness": 32,
     "version": "19.0fX",
-    "vi_scripting_enabled": true
+    "vi_scripting_enabled": true,
+    "development_license_usable": true
   },
+  "reopened_in_labview": true,
   "generated_vi_sha256": "<64 lowercase hex>",
   "functional_tests": [
     {"case": "2 + 3", "expected": 5, "observed": 5, "passed": true},
