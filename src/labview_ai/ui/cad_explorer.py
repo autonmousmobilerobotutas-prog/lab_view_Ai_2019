@@ -40,6 +40,8 @@ class MeshCanvas(QWidget):
         self.setAccessibleName("3D viewport. Left drag orbits; right drag pans; wheel zooms.")
         self.parts: list[Part] = []
         self.selected = -1
+        self.marked: set[int] = set()
+        self.show_origin = False
         self.center = (0.0, 0.0, 0.0)
         self.span = 1.0
         self._polygons = []
@@ -91,7 +93,9 @@ class MeshCanvas(QWidget):
         projected.sort(key=lambda face: face[0])
         self._polygons = projected
         for _, index, polygon, lit in projected:
-            color = QColor("#70d4ff" if index == self.selected else "#658da7")
+            color = QColor(
+                "#70d4ff" if index == self.selected else "#d69455" if index in self.marked else "#658da7"
+            )
             painter.setBrush(color if lit else color.darker(135))
             painter.setPen(QPen(color.darker(145), 0.4))
             painter.drawPolygon(polygon)
@@ -103,6 +107,12 @@ class MeshCanvas(QWidget):
             painter.setPen(QPen(QColor(color), 2))
             painter.drawLine(axis_origin, target)
             painter.drawText(target + QPointF(2, -2), name)
+        if self.show_origin:
+            x, y, _ = self._transform((0, 0, 0), cy, sy, cp, sp)
+            marker = origin + QPointF(x * scale, -y * scale)
+            painter.setPen(QPen(QColor("#e8eefa"), 1.5))
+            painter.drawEllipse(marker, 4, 4)
+            painter.drawText(marker + QPointF(7, -7), "Robot origin")
 
     def mousePressEvent(self, event):
         self._press = self._last = event.position()
@@ -127,7 +137,7 @@ class MeshCanvas(QWidget):
             and (event.position() - self._press).manhattanLength() < 4
         ):
             for _, index, polygon, _ in reversed(self._polygons):
-                if self.parts[index].visible and polygon.containsPoint(
+                if index < len(self.parts) and self.parts[index].visible and polygon.containsPoint(
                     event.position(), Qt.FillRule.OddEvenFill
                 ):
                     self.part_picked.emit(index)

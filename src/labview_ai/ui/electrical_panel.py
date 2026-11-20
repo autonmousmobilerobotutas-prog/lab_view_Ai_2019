@@ -361,6 +361,13 @@ class ElectricalPanel(QWidget):
             )
         return ElectricalPlan(**records)
 
+    def motor_identities(self):
+        """Share current planning labels with the mechanical workspace."""
+        return {
+            self.motors.item(row, 0).text(): self.motors.item(row, 1).text().strip()
+            for row in range(self.motors.rowCount())
+        }
+
     def _load(self):
         data = {}
         if self.settings is not None:

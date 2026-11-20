@@ -90,10 +90,13 @@ def _step(path):
             "Export a triangulated STL in an authorized CAD tool and import that file."
         ) from exc
     reader = STEPControl_Reader()
-    if reader.ReadFile(str(path)) != IFSelect_RetDone or not reader.TransferRoots():
+    if reader.ReadFile(str(path)) != IFSelect_RetDone:
+        raise CadError("Could not read STEP geometry.")
+    reader.SetSystemLengthUnit(1.0)  # Open Cascade transfer units in millimeters.
+    if not reader.TransferRoots():
         raise CadError("Could not read STEP geometry.")
     shape = reader.OneShape()
-    # Tessellation is for visualization; no dimensions are inferred or displayed.
+    # Tessellation gives approximate bounds suitable for visual review.
     BRepMesh_IncrementalMesh(shape, 0.5)
     explorer = TopExp_Explorer(shape, TopAbs_FACE)
     while explorer.More():

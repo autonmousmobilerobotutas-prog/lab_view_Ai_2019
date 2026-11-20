@@ -56,6 +56,7 @@ from labview_ai.ui.health import (
     PlatformCapability,
     current_capability,
 )
+from labview_ai.ui.mechanical_panel import MechanicalPanel
 from labview_ai.ui.myrio_panel import MyRIOPanel
 from labview_ai.ui.ports import LoadedPorts, load_ports
 from labview_ai.ui.project_panel import ProjectPanel
@@ -250,6 +251,11 @@ class MainWindow(QMainWindow):
             self,
         )
         self.workspace_tabs.addTab(self.electrical_panel, "Electrical Engineering")
+        self.mechanical_panel = MechanicalPanel(
+            self._settings, self.components_panel.catalog, self._pool,
+            self.electrical_panel.motor_identities, self,
+        )
+        self.workspace_tabs.addTab(self.mechanical_panel, "Mechanical Engineering")
         self.components_panel.sources_requested.connect(self.open_component_sources)
         self.dashboard.open_category.connect(self.open_component_category)
         self.dashboard.open_section.connect(self.open_workspace_section)
@@ -786,6 +792,8 @@ class MainWindow(QMainWindow):
             self.refresh_history()
         elif self.workspace_tabs.widget(index) is self.electrical_panel:
             self.electrical_panel.refresh_review()
+        elif self.workspace_tabs.widget(index) is self.mechanical_panel:
+            self.mechanical_panel.activate()
 
     def new_session(self) -> None:
         if any(k in self._jobs for k in ("plan", "build", "robot")):
