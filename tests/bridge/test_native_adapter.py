@@ -2,14 +2,17 @@
 from __future__ import annotations
 
 import json
+from hashlib import sha256
 from pathlib import Path
 
 from labview_ai.bridge.native_adapter import (
     EVIDENCE_SCHEMA,
     NativeDispatcherAdapter,
+    native_add_supported,
 )
 from labview_ai.bridge.paths import WorkspaceLayout
 from labview_ai.bridge.queue import JobQueue
+from labview_ai.bridge.spec import validate_spec
 
 
 def _evidence() -> dict:
@@ -21,8 +24,10 @@ def _evidence() -> dict:
             "bitness": 32,
             "version": "19.0f2",
             "vi_scripting_enabled": True,
+            "development_license_usable": True,
         },
-        "generated_vi_sha256": "a" * 64,
+        "generated_vi_sha256": sha256(b"RSRC synthetic test fixture").hexdigest(),
+        "reopened_in_labview": True,
         "functional_tests": [
             {"case": "2 + 3", "expected": 5.0, "observed": 5.0, "passed": True},
             {"case": "-1 + 0", "expected": -1.0, "observed": -1.0, "passed": True},
@@ -35,6 +40,7 @@ def _evidence() -> dict:
 def _write_evidence(tmp_path: Path, data: dict) -> Path:
     path = tmp_path / "m0_evidence.json"
     path.write_text(json.dumps(data), encoding="utf-8")
+    (tmp_path / "Add_Two_Numbers.vi").write_bytes(b"RSRC synthetic test fixture")
     return path
 
 
@@ -135,6 +141,36 @@ def test_valid_evidence_is_parsed_but_runner_is_still_blocked(tmp_path: Path) ->
     assert any("NATIVE_RUNNER_NOT_IMPLEMENTED" in item for item in readiness.diagnostics)
 
 
+def test_missing_license_evidence_blocks_native(tmp_path):
+    data = _evidence()
+    data["labview"]["development_license_usable"] = False
+    adapter = NativeDispatcherAdapter(platform_name="Windows", evidence_path=_write_evidence(tmp_path, data))
+    assert any("LICENSE" in item for item in adapter.readiness().diagnostics)
+
+
+def test_wrong_bitness_blocks_native(tmp_path):
+    data = _evidence()
+    data["labview"]["bitness"] = 64
+    adapter = NativeDispatcherAdapter(platform_name="Windows", evidence_path=_write_evidence(tmp_path, data))
+    assert any("bitness must be 32" in item for item in adapter.readiness().diagnostics)
+
+
+def test_reopen_and_artifact_hash_are_required(tmp_path):
+    data = _evidence()
+    data["reopened_in_labview"] = False
+    adapter = NativeDispatcherAdapter(platform_name="Windows", evidence_path=_write_evidence(tmp_path, data))
+    assert any("REOPEN" in item for item in adapter.readiness().diagnostics)
+    data["reopened_in_labview"] = True
+    _write_evidence(tmp_path, data)
+    (tmp_path / "Add_Two_Numbers.vi").write_bytes(b"RSRC changed test artifact")
+    assert any("HASH_MISMATCH" in item for item in adapter.readiness().diagnostics)
+    fake = b'{"name":"Add_Two_Numbers"}'
+    data["generated_vi_sha256"] = sha256(fake).hexdigest()
+    _write_evidence(tmp_path, data)
+    (tmp_path / "Add_Two_Numbers.vi").write_bytes(fake)
+    assert any("ARTIFACT_INVALID" in item for item in adapter.readiness().diagnostics)
+
+
 def test_queue_native_request_is_blocked_not_mocked(layout: WorkspaceLayout, add_spec) -> None:
     queue = JobQueue(layout, NativeDispatcherAdapter(platform_name="Linux"))
     result = queue.submit(add_spec, approved=True, backend="native")
@@ -147,3 +183,12 @@ def test_queue_native_request_is_blocked_not_mocked(layout: WorkspaceLayout, add
     assert "NATIVE_BUILDER_UNAVAILABLE" in text
     assert not (layout.root / "results").exists()
     assert list(layout.root.rglob("*.vi")) == []
+
+
+def test_native_add_preflight_recognizes_only_the_single_host_add(add_spec):
+    assert native_add_supported(validate_spec(add_spec))
+    add_spec["nodes"][0]["key"] = "hardware.arbitrary"
+    assert not native_add_supported(validate_spec(add_spec))
+    add_spec["nodes"][0]["key"] = "numeric.add"
+    add_spec["controls"].append({"id": "c", "name": "C", "data_type": "DBL"})
+    assert not native_add_supported(validate_spec(add_spec))

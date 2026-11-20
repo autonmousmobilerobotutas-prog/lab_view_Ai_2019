@@ -53,6 +53,9 @@ class BuildPanel(QWidget):
         target_layout = QVBoxLayout(target_box)
         target_layout.addWidget(self.target_value)
         target_layout.addWidget(self.target_note)
+        native_note = QLabel("Native build unavailable · LabVIEW M0 proof pending", target_box)
+        native_note.setWordWrap(True)
+        target_layout.addWidget(native_note)
 
         # --- status -----------------------------------------------------------
         status_box = QGroupBox("Status", self)
@@ -127,6 +130,13 @@ class BuildPanel(QWidget):
 
         action_row = QHBoxLayout()
         action_row.addWidget(self.cancel_button, stretch=1)
+        self.open_vi_button = QPushButton("Open Generated VI", self)
+        self.open_vi_button.setToolTip("Available after a native VI has been generated and verified.")
+        self.open_vi_button.setEnabled(False)
+        self.verification_button = QPushButton("View Verification Result", self)
+        verification_row = QHBoxLayout()
+        verification_row.addWidget(self.verification_button)
+        verification_row.addWidget(self.open_vi_button)
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(4, 4, 4, 4)
@@ -136,13 +146,19 @@ class BuildPanel(QWidget):
         tabs.addTab(ladder_box, "Evidence")
         tabs.addTab(artifact_box, "Files")
         tabs.addTab(diag_box, "Diagnostics")
+        self._tabs = tabs
+        self.verification_button.clicked.connect(lambda: tabs.setCurrentIndex(0))
         layout.addWidget(tabs, stretch=1)
         layout.addLayout(action_row)
+        layout.addLayout(verification_row)
 
         self.set_target("host")
         self.reset_ladder("NONE")
 
     # --- public API ----------------------------------------------------------
+    def show_diagnostics(self) -> None:
+        self._tabs.setCurrentIndex(2)
+
     def set_target(self, target: str) -> None:
         self.target_value.setText(target)
         self.target_note.setText(target_support_note(target))

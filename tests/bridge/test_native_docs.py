@@ -42,9 +42,9 @@ def test_evidence_template_is_pending_not_passed() -> None:
     assert any("OUTSIDE" in item or "outside" in item for item in data["_instructions"])
 
 
-def test_m0_readme_is_explicitly_not_executed() -> None:
+def test_m0_readme_is_explicitly_blocked() -> None:
     text = (NATIVE / "README.md").read_text(encoding="utf-8")
-    assert "M0 STATUS: NOT EXECUTED" in text
+    assert "M0 STATUS: BLOCKED" in text
     assert "STOP" in text
     normalized = text.lower().replace("**", "").replace("\n", " ")
     assert "not evidence" in normalized
@@ -61,6 +61,6 @@ def test_builder_subset_plan_remains_blocked() -> None:
 
 def test_m0_worksheet_is_pending() -> None:
     text = (NATIVE / "M0_WORKSHEET.md").read_text(encoding="utf-8")
-    assert "Current status: NOT EXECUTED" in text
+    assert "Current status: BLOCKED" in text
     assert "Do not guess" in text
     assert "m0_passed" in text

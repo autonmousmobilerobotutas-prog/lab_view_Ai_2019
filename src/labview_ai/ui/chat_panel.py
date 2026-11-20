@@ -80,7 +80,7 @@ class ChatPanel(QWidget):
         )
         self.prompt_edit.setFixedHeight(88)
 
-        self.plan_button = QPushButton("Plan VI", self)
+        self.plan_button = QPushButton("Generate VI Plan", self)
         self.plan_button.setAccessibleName("Plan button")
         self.plan_button.setAccessibleDescription(
             "Send the prompt to the planner. This never starts a build."
@@ -147,6 +147,11 @@ class ChatPanel(QWidget):
             "that you have confirmed reviewing."
         )
         self.approve_button.setEnabled(False)
+        self.validate_button = QPushButton("Validate Specification", self)
+        self.validate_button.setEnabled(False)
+        self.native_button = QPushButton("Build Native VI", self)
+        self.native_button.setToolTip("Check native build prerequisites for the approved host plan.")
+        self.native_button.setEnabled(False)
 
         self.revise_button = QPushButton("Revise plan", self)
         self.revise_button.setAccessibleName("Revise plan button")
@@ -158,6 +163,9 @@ class ChatPanel(QWidget):
         action_row = QHBoxLayout()
         action_row.addWidget(self.approve_button)
         action_row.addWidget(self.revise_button)
+        validation_row = QHBoxLayout()
+        validation_row.addWidget(self.validate_button)
+        validation_row.addWidget(self.native_button)
 
         review_layout = QVBoxLayout(self.review_group)
         review_layout.addWidget(self.plan_status_label)
@@ -167,6 +175,7 @@ class ChatPanel(QWidget):
         review_layout.addWidget(self.provenance_label)
         review_layout.addWidget(self.reviewed_checkbox)
         review_layout.addLayout(action_row)
+        review_layout.addLayout(validation_row)
 
         # --- assembly ---------------------------------------------------------
         layout = QVBoxLayout(self)
@@ -302,6 +311,8 @@ class ChatPanel(QWidget):
         has_valid_plan = plan is not None and plan.status == "valid" and plan.spec is not None
         self.reviewed_checkbox.setEnabled(has_valid_plan and not self._busy)
         self.approve_button.setEnabled(self.can_approve())
+        self.validate_button.setEnabled(self._plan is not None and self._plan.spec is not None and not self._busy)
+        self.native_button.setEnabled(self.can_approve())
 
     def _clear_transcript(self) -> None:
         self.transcript.clear()
