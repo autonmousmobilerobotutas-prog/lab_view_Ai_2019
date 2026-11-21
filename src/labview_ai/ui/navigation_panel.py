@@ -678,6 +678,12 @@ class NavigationPanel(QWidget):
         self.map.vision_preview = xy
         self.map.update()
 
+    def virtual_chassis(self):
+        moving = self.timer.isActive() or self._job is not None or (
+            self._worker is not None and self._worker.pending
+        )
+        return self.sim.truth, not moving
+
     def stop(self):
         self._closing = True
         self.timer.stop()

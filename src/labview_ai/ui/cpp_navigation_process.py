@@ -6,12 +6,17 @@ from pathlib import Path
 from PySide6.QtCore import QObject, QProcess, QProcessEnvironment, QTimer, Signal
 
 from labview_ai.robot.cpp_navigation import MAX_FRAME, config_fields, frame, snapshot
-from labview_ai.robot.navigation import NavigationError
 
 
-class CppNavigationProcess(QObject):
+class LocalJsonProcess(QObject):
     updated = Signal(object)
     failed = Signal(str)
+    environment_key = ""
+    executable = ""
+    display_name = ""
+    max_frame = MAX_FRAME
+    encode = None
+    decode = None
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -34,12 +39,12 @@ class CppNavigationProcess(QObject):
         self._request = 0
         self._buffer = b""
 
-    def start(self, scenario):
-        path = Path(environ.get("LABVIEW_AI_CPP_SIM", ""))
-        if not path.is_absolute() or not path.is_file():
-            self.failed.emit("Set LABVIEW_AI_CPP_SIM to the absolute path of robot_cpp_sim.")
+    def start(self, config):
+        path = Path(environ.get(self.environment_key, ""))
+        if not path.is_absolute() or path.drive.startswith("\\\\") or not path.is_file():
+            self.failed.emit(f"Set {self.environment_key} to the absolute path of {self.executable}.")
             return
-        self._scenario = scenario
+        self._config = config
         self._active = True
         self.pending = True
         self.watchdog.start()
@@ -48,21 +53,21 @@ class CppNavigationProcess(QObject):
     def _configure(self):
         if self._active:
             self.pending = False
-            self.send("CONFIG", config_fields(self._scenario))
+            self.send("CONFIG", self._config)
 
     def send(self, command, fields=()):
         if not self._active or self.pending:
             return False
         self._request += 1
         try:
-            raw = frame(self._request, command, fields)
-        except NavigationError as error:
+            raw = self.encode(self._request, command, fields)
+        except ValueError as error:
             self._fail(str(error))
             return False
         self.pending = True
         self.watchdog.start()
         if self.process.write(raw) != len(raw):
-            self._fail("Could not send the C++ simulation request.")
+            self._fail(f"Could not send the {self.display_name} request.")
             return False
         return True
 
@@ -72,14 +77,14 @@ class CppNavigationProcess(QObject):
             return
         self._buffer += chunk
         payload, newline, rest = self._buffer.partition(b"\n")
-        if len(payload) > MAX_FRAME or (newline and (not self.pending or rest)):
-            self._fail("C++ worker returned an unexpected protocol frame.")
+        if len(payload) > self.max_frame or (newline and (not self.pending or rest)):
+            self._fail(f"{self.display_name} worker returned an unexpected protocol frame.")
             return
         if not newline:
             return
         try:
-            data = snapshot(payload, self._request)
-        except NavigationError as error:
+            data = self.decode(payload, self._request)
+        except ValueError as error:
             self._fail(str(error))
             return
         self._buffer = b""
@@ -89,13 +94,13 @@ class CppNavigationProcess(QObject):
         self.updated.emit(data)
 
     def _timeout(self):
-        self._fail("C++ simulation worker timed out.")
+        self._fail(f"{self.display_name} worker timed out.")
 
     def _process_error(self, _):
-        self._fail("C++ simulation worker could not start or communicate.")
+        self._fail(f"{self.display_name} worker could not start or communicate.")
 
     def _process_exit(self, code, _):
-        self._fail(f"C++ simulation worker exited (code {code}).")
+        self._fail(f"{self.display_name} worker exited (code {code}).")
 
     def _fail(self, reason):
         if self._active:
@@ -114,3 +119,14 @@ class CppNavigationProcess(QObject):
             self.deleteLater()
         else:
             self.process.finished.connect(self.deleteLater)
+
+
+class CppNavigationProcess(LocalJsonProcess):
+    environment_key = "LABVIEW_AI_CPP_SIM"
+    executable = "robot_cpp_sim"
+    display_name = "C++ simulation"
+    encode = staticmethod(frame)
+    decode = staticmethod(snapshot)
+
+    def start(self, scenario):
+        super().start(config_fields(scenario))

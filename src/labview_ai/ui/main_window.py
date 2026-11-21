@@ -45,6 +45,7 @@ from labview_ai.contracts import (
     PlannerPort,
     PlanResult,
 )
+from labview_ai.robot.vision import Block
 from labview_ai.ui.build_panel import BuildPanel
 from labview_ai.ui.chat_panel import ChatPanel
 from labview_ai.ui.component_explorer import ComponentExplorer, Dashboard
@@ -56,6 +57,7 @@ from labview_ai.ui.health import (
     PlatformCapability,
     current_capability,
 )
+from labview_ai.ui.manipulation_panel import ManipulationPanel
 from labview_ai.ui.mechanical_panel import MechanicalPanel
 from labview_ai.ui.myrio_panel import MyRIOPanel
 from labview_ai.ui.navigation_panel import NavigationPanel
@@ -267,6 +269,10 @@ class MainWindow(QMainWindow):
         self.workspace_tabs.addTab(self.vision_panel, "Vision Simulation")
         self.vision_panel.preview_requested.connect(self._preview_vision_target)
         self.sensor_panel.open_vision.connect(lambda: self.workspace_tabs.setCurrentWidget(self.vision_panel))
+        self.manipulation_panel = ManipulationPanel(
+            self._settings, self._manipulation_navigation, self.vision_panel.scenario, self
+        )
+        self.workspace_tabs.addTab(self.manipulation_panel, "Manipulation Simulation")
         self.components_panel.sources_requested.connect(self.open_component_sources)
         self.dashboard.open_category.connect(self.open_component_category)
         self.dashboard.open_section.connect(self.open_workspace_section)
@@ -423,6 +429,14 @@ class MainWindow(QMainWindow):
     def _preview_vision_target(self, xy) -> None:
         self.navigation_panel.preview_vision_target(xy)
         self.workspace_tabs.setCurrentWidget(self.navigation_panel)
+
+    def _manipulation_navigation(self):
+        nav = self.navigation_panel
+        pose, stationary = nav.virtual_chassis()
+        return pose, stationary, tuple(
+            Block(box.x, box.y, box.width, box.height, .65)
+            for box in nav.sim.scenario.obstacles
+        )
 
     def open_component_sources(self, identifier: str) -> None:
         self.research_panel.open_component(identifier)
@@ -998,6 +1012,7 @@ class MainWindow(QMainWindow):
         """Cancel outstanding jobs and wait for the pool so close() is clean."""
         self.navigation_panel.stop()
         self.vision_panel.stop()
+        self.manipulation_panel.stop()
         self.sensor_panel.stop_simulation()
         for job in self._jobs.values():
             job.cancel()

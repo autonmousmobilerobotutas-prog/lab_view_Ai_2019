@@ -96,3 +96,8 @@ See [myRIO ARMv7 readiness](MYRIO_READINESS.md).
 
 See [Vision Simulation](VISION.md) for the C++ pixel detector, camera
 geometry, separate local worker and desktop workflow.
+
+## Virtual lift and gripper
+
+See [Manipulation Simulation](MANIPULATION.md) for the native model,
+desktop demo, virtual fault controls and future mission interface.
