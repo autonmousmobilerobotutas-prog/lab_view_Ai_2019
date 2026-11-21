@@ -1,6 +1,53 @@
 # Project continuation
 
-## Current checkpoint — Milestone 7B C++ vision simulation
+## Current checkpoint — Milestone 7C C++ manipulation simulation
+
+- Branch `feat/milestone-7c-cpp-manipulation` targets
+  [PR #39](https://github.com/autonmousmobilerobotutas-prog/lab_view_Ai_2019/pull/39)
+  at `57d7606`. Build `cpp/` and set `LABVIEW_AI_CPP_MANIPULATION` to
+  the absolute path of `robot_cpp_manipulation.exe` on Windows. Open
+  **Manipulation Simulation** in the source desktop app.
+  [Workflow, model, and protocol](../../cpp/MANIPULATION.md).
+- The C++ driver evolves lift and jaws at 50 ms per virtual tick. It checks
+  lift travel, speed and acceleration, jaw span, stationary chassis feedback,
+  object alignment, collision envelopes, and commanded state before grasp.
+  A held payload follows the chassis and tool transform. Release lowers the
+  payload to supported floor contact before opening. Stop latches with the
+  attachment retained. The desktop shows actual simulated feedback and logs
+  transitions, with separate hypothetical setup save/import/export.
+- **Windows source desktop demo A:** Homed at 0.000 m, opened to 0.320 m,
+  attached ball #1 at 4.15 virtual s, and reached the 0.400 m lift target
+  at 6.10 s. The payload center rose to 0.500 m and moved from X 0.700 m to
+  0.839 m after six C++ navigation steps. Stop preserved the grasp. Reset
+  and release placed the ball at (0.839, 1.230, 0.130) m at 8.70 virtual s.
+- **Demos B and C:** The out-of-reach ball remained unattached at its
+  original position. A 1.000 m target was rejected against 0.650 m travel
+  with the lift still at 0.300 m. An injected missing lower end stop
+  faulted at 1.70 virtual s with zero lift velocity. Screenshots and the
+  actual C++/Qt snapshots were saved outside Git.
+- Build and CTest verification used Clang 22.1.8 via Zig 0.17.1 and CMake
+  4.4.5 on Windows and Ubuntu 26.04 under WSL2. CTest passed **3/3** on
+  both platforms. The focused Python/Qt run
+  passed **29/29**, including process exit and timeout recovery, scenario
+  persistence, and existing navigation and vision integration.
+  The full Windows Python suite exited cleanly with **472 passed, 5 skipped**.
+  Ruff, compileall, doctor and the Windows source desktop smoke test passed.
+- Simulated geometry, mass limit, compliant jaw contact, and box and floor
+  collision envelopes are planning hypotheses. They do not establish
+  physical load capacity, fastener strength, power-loss retention, or
+  emergency-stop performance. Hardware later requires measured dimensions,
+  stroke and end-stop feedback, gripper limits, payload tests, and independent
+  safety validation. LabVIEW M0 and NI ARMv7 deployment remain blocked.
+
+### Next milestone — 7D
+
+Compose the vision, navigation, and manipulation simulations. Reject stale
+or uncertain observations, validate a candidate approach pose with the
+navigation planner, and require stationary chassis feedback and confirmed
+attachment before carry. Add deterministic coverage for lost detections,
+unreachable poses, blocked placement, failed release, and stop/recovery.
+
+## Previous checkpoint — Milestone 7B C++ vision simulation
 
 - Branch `feat/milestone-7b-cpp-vision` targets
   [PR #38](https://github.com/autonmousmobilerobotutas-prog/lab_view_Ai_2019/pull/38)
