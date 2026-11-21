@@ -718,6 +718,10 @@ class MechanicalPanel(QWidget):
             for r in range(table.rowCount())
         )
 
+    def motor_identities(self):
+        """Return mechanical planning labels by corner for the virtual workspace."""
+        return {row.slot: row.motor for row in self._read_rows("corners")}
+
     def _snapshot(self):
         return {
             "assets": [asdict(item) for item in self.assets],

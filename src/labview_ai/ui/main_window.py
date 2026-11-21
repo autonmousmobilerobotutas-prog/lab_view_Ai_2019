@@ -58,6 +58,7 @@ from labview_ai.ui.health import (
 )
 from labview_ai.ui.mechanical_panel import MechanicalPanel
 from labview_ai.ui.myrio_panel import MyRIOPanel
+from labview_ai.ui.navigation_panel import NavigationPanel
 from labview_ai.ui.ports import LoadedPorts, load_ports
 from labview_ai.ui.project_panel import ProjectPanel
 from labview_ai.ui.research_panel import ResearchPanel
@@ -256,6 +257,11 @@ class MainWindow(QMainWindow):
             self.electrical_panel.motor_identities, self,
         )
         self.workspace_tabs.addTab(self.mechanical_panel, "Mechanical Engineering")
+        self.navigation_panel = NavigationPanel(
+            self._settings, self._pool, self.electrical_panel.motor_identities,
+            self.mechanical_panel.motor_identities, self,
+        )
+        self.workspace_tabs.addTab(self.navigation_panel, "Navigation Simulation")
         self.components_panel.sources_requested.connect(self.open_component_sources)
         self.dashboard.open_category.connect(self.open_component_category)
         self.dashboard.open_section.connect(self.open_workspace_section)
@@ -794,6 +800,8 @@ class MainWindow(QMainWindow):
             self.electrical_panel.refresh_review()
         elif self.workspace_tabs.widget(index) is self.mechanical_panel:
             self.mechanical_panel.activate()
+        elif self.workspace_tabs.widget(index) is self.navigation_panel:
+            self.navigation_panel.refresh_links()
 
     def new_session(self) -> None:
         if any(k in self._jobs for k in ("plan", "build", "robot")):
@@ -977,6 +985,7 @@ class MainWindow(QMainWindow):
 
     def shutdown(self, timeout_ms: int = 5000) -> None:
         """Cancel outstanding jobs and wait for the pool so close() is clean."""
+        self.navigation_panel.stop()
         self.sensor_panel.stop_simulation()
         for job in self._jobs.values():
             job.cancel()
