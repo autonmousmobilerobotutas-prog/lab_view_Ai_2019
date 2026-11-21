@@ -22,6 +22,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from labview_ai.robot.cpp_navigation import DEFAULT_ACCELERATION, route_fields
 from labview_ai.robot.navigation import (
     DT,
     MAX_FILE,
@@ -37,6 +38,7 @@ from labview_ai.robot.navigation import (
     stage_measurements,
 )
 from labview_ai.robot.navigation_grid import plan_route
+from labview_ai.ui.cpp_navigation_process import CppNavigationProcess
 from labview_ai.ui.navigation_map import NavigationMap
 from labview_ai.ui.workers import FunctionJob
 
@@ -73,6 +75,9 @@ class NavigationPanel(QWidget):
         self._job = None
         self._closing = False
         self._dirty = False
+        self._worker = None
+        self._worker_error = ""
+        self._cpp_route = None
         self.timer = QTimer(self)
         self.timer.setTimerType(Qt.TimerType.PreciseTimer)
         self.timer.setInterval(round(1000 * DT))
@@ -125,6 +130,16 @@ class NavigationPanel(QWidget):
 
     def _simulation_page(self):
         _, layout = self._page("Drive")
+        backend_row = QHBoxLayout()
+        backend_row.addWidget(_label("Simulation backend"))
+        self.backend = QComboBox()
+        self.backend.setAccessibleName("Simulation backend")
+        self.backend.addItems(("Python", "C++ local process"))
+        self.backend.currentIndexChanged.connect(self._change_backend)
+        backend_row.addWidget(self.backend)
+        self.backend_state = _label()
+        backend_row.addWidget(self.backend_state, 1)
+        layout.addLayout(backend_row)
         controls = QHBoxLayout()
         self.run_button = self._button(controls, "Run waypoints", self._run)
         self.run_button.setObjectName("primary")
@@ -275,6 +290,7 @@ class NavigationPanel(QWidget):
     def _new(self, scenario):
         self.sim = Simulation(scenario)
         self.timer.stop()
+        self._close_worker()
         self.map.sim = self.sim
         self._populate(self.wheels, [astuple(w) for w in scenario.wheels], True)
         self._populate(self.obstacles, [astuple(box) for box in scenario.obstacles])
@@ -300,6 +316,65 @@ class NavigationPanel(QWidget):
         self.geometry_state.setText(
             f"Rank {self.sim.model.rank}/3 · Supported: {', '.join(self.sim.model.supported_axes)}"
         )
+        if self.backend.currentIndex() == 1:
+            self._worker = CppNavigationProcess(self)
+            self._worker.updated.connect(self._cpp_update)
+            self._worker.failed.connect(self._cpp_error)
+            self._worker.start(scenario)
+        self._render()
+
+    def _change_backend(self):
+        previous = self.sim
+        if self._apply():
+            if self.sim is previous:
+                self._new(previous.scenario)
+        else:
+            self.backend.blockSignals(True)
+            self.backend.setCurrentIndex(int(self._worker is not None))
+            self.backend.blockSignals(False)
+
+    def _close_worker(self):
+        if self._worker is not None:
+            self._worker.dispose()
+            self._worker = None
+        self._worker_error = ""
+        self._cpp_route = None
+
+    def _cpp_error(self, error):
+        self._worker_error = error
+        self.sim.rates = (0.0,) * 4
+        self.timer.stop()
+        self._render()
+
+    def _cpp_update(self, data):
+        sim = self.sim
+        pending_route, self._cpp_route = self._cpp_route, None
+        if pending_route is not None and data.state == "Following":
+            sim.use_route(pending_route)
+            if not self._dirty:
+                self.timer.start()
+        elif pending_route is not None:
+            sim.route, sim.stops = (), ()
+        if data.state == "Manual step":
+            sim.route, sim.stops = (), ()
+        if data.ticks != sim.ticks:
+            sim.truth_trace.append(data.truth.xy)
+            sim.odom_trace.append(data.odometry.xy)
+        sim.truth, sim.odometry = data.truth, data.odometry
+        sim.counts, sim.rates = data.counts, data.rates
+        sim.ticks, sim.arrived, sim.state = data.ticks, data.arrived, data.state
+        sim.detail = {
+            "Collision stop": "Virtual footprint intersects a wall or obstacle. Reset to retry.",
+            "Fault": "Simulation input fault. Reset to retry.",
+            "Route blocked": "C++ rejected the proposed route.",
+            "Tracking timeout": "Check speed, wheel geometry and encoder bias.",
+            "Waypoints reached": "Arrival is based on estimated odometry.",
+        }.get(data.state, "")
+        self.geometry_state.setText(
+            f"C++ rank 3/3 · Supported: X, Y, yaw · Scaled condition {data.condition:.2f}"
+        )
+        if sim.state != "Following":
+            self.timer.stop()
         self._render()
 
     def _edited(self, *_):
@@ -390,7 +465,9 @@ class NavigationPanel(QWidget):
     def _run(self):
         if not self._apply():
             return
-        if self.sim.state == "Collision stop":
+        if self._worker is not None and (not self._worker.ready or self._worker.pending):
+            return
+        if self.sim.state in ("Collision stop", "Fault"):
             self._render()
             return
         if self.sim.state == "Following":
@@ -422,6 +499,9 @@ class NavigationPanel(QWidget):
         route, error = result
         if route is None:
             self.sim.route_failed(error)
+        elif self._worker is not None:
+            self._cpp_route = route
+            self._worker.send("ROUTE", route_fields(*route))
         else:
             self.sim.use_route(route)
             self.timer.start()
@@ -433,13 +513,23 @@ class NavigationPanel(QWidget):
     def _manual_step(self):
         if self.timer.isActive() or not self._apply():
             return
-        if self.sim.advance(tuple(v.value() for v in self.manual)):
+        twist = tuple(v.value() for v in self.manual)
+        if self._worker is not None:
+            if self._worker.ready:
+                self._worker.send("STEP", twist)
+            self._render()
+            return
+        if self.sim.advance(twist):
             self.sim.state, self.sim.detail = "Manual step", ""
             self.sim.route, self.sim.stops = (), ()
             self.sim.arrived = 0
         self._render()
 
     def _tick(self):
+        if self._worker is not None:
+            if self._worker.ready:
+                self._worker.send("FOLLOW")
+            return
         self.sim.follow_step()
         if self.sim.state != "Following":
             self.timer.stop()
@@ -477,19 +567,38 @@ class NavigationPanel(QWidget):
             + "   ".join(
                 f"{w.slot} {tick:+d}" for w, tick in zip(sim.model.wheels, sim.counts, strict=True)
             )
+            + (
+                "\nVirtual wheels · rad/s\n" + "   ".join(f"{rate:+.2f}" for rate in sim.rates)
+                if self._worker is not None
+                else ""
+            )
         )
         active = self.timer.isActive()
-        self.run_button.setEnabled(not active and not self._job)
+        available = self._worker is None or (self._worker.ready and not self._worker.pending)
+        self.backend.setEnabled(not self._job)
+        self.backend_state.setText(
+            "Python · in-process simulation"
+            if self._worker is None
+            else f"C++ · virtual acceleration limit {DEFAULT_ACCELERATION} rad/s²"
+            if self._worker.ready
+            else "C++ · unavailable"
+            if self._worker_error
+            else "C++ · connecting"
+        )
+        self.run_button.setEnabled(not active and not self._job and available)
         self.pause_button.setEnabled(active)
-        self.manual_button.setEnabled(not active and not self._job)
+        self.manual_button.setEnabled(not active and not self._job and available)
         state = (
             "Planning virtual route…"
             if self._job
             else ("Paused" if sim.state == "Following" and not active else sim.state)
         )
         self.status.setText(
-            f"{state} · {sim.arrived}/{len(sim.scenario.waypoints)} waypoints"
-            + (f" · {sim.detail}" if sim.detail else "")
+            self._worker_error
+            or (
+                f"{state} · {sim.arrived}/{len(sim.scenario.waypoints)} waypoints"
+                + (f" · {sim.detail}" if sim.detail else "")
+            )
         )
         self.map.update()
 
@@ -566,3 +675,4 @@ class NavigationPanel(QWidget):
     def stop(self):
         self._closing = True
         self.timer.stop()
+        self._close_worker()
