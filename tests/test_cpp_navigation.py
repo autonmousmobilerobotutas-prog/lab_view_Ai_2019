@@ -97,7 +97,7 @@ def test_invalid_snapshot_rejected():
 @pytest.fixture
 def desktop(monkeypatch):
     monkeypatch.setenv("QT_QPA_PLATFORM", "offscreen")
-    from PySide6.QtCore import QThreadPool
+    from PySide6.QtCore import QCoreApplication, QEvent, QThreadPool
     from PySide6.QtWidgets import QApplication
 
     from labview_ai.ui.navigation_panel import NavigationPanel
@@ -109,7 +109,9 @@ def desktop(monkeypatch):
     panel.stop()
     panel.close()
     pool.waitForDone()
+    panel.deleteLater()
     app.processEvents()
+    QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
 
 
 def wait_for(app, predicate, timeout=5):
@@ -159,16 +161,19 @@ def test_desktop_missing_executable(desktop, monkeypatch):
 
 @needs_binary
 def test_desktop_watchdog_stops_unanswered_request(desktop):
+    from PySide6.QtCore import QProcess
+
     app, panel = desktop
     panel.backend.setCurrentIndex(1)
     wait_for(app, lambda: panel.manual_button.isEnabled())
     worker = panel._worker
     worker.watchdog.setInterval(50)
-    worker.process.blockSignals(True)
+    # Drop the simulated reply while keeping process-exit signals connected.
+    worker.process.readyReadStandardOutput.disconnect(worker._read)
     try:
         panel.manual_button.click()
         wait_for(app, lambda: "timed out" in panel.status.text())
         assert panel.backend.currentIndex() == 1 and panel.sim.ticks == 0
         assert not panel.timer.isActive() and not panel.manual_button.isEnabled()
     finally:
-        worker.process.blockSignals(False)
+        wait_for(app, lambda: worker.process.state() == QProcess.ProcessState.NotRunning)
