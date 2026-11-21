@@ -3,7 +3,7 @@
 import json
 from dataclasses import asdict
 
-from PySide6.QtCore import QIODevice, QSaveFile, Qt, QTimer
+from PySide6.QtCore import QIODevice, QSaveFile, Qt, QTimer, Signal
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
@@ -57,6 +57,8 @@ def _scrolled(contents):
 
 
 class SensorPanel(QWidget):
+    open_vision = Signal()
+
     def __init__(self, settings, parent=None):
         super().__init__(parent)
         self.settings = settings
@@ -89,6 +91,10 @@ class SensorPanel(QWidget):
         layout.addLayout(inventory)
         self.inventory_note = _label()
         layout.addWidget(self.inventory_note)
+        self.vision_button = QPushButton("Open virtual camera")
+        self.vision_button.clicked.connect(self.open_vision)
+        self.vision_button.setVisible(False)
+        layout.addWidget(self.vision_button)
 
         tabs = QTabWidget()
         layout.addWidget(tabs, 1)
@@ -99,6 +105,9 @@ class SensorPanel(QWidget):
         self.status = _label()
         layout.addWidget(self.status)
         self.inventory.currentIndexChanged.connect(self._select)
+        self.inventory.currentIndexChanged.connect(
+            lambda: self.vision_button.setVisible(self.inventory.currentData() == "webcam")
+        )
         self.model.textChanged.connect(self._review)
         self.revision.textChanged.connect(self._review)
         self.route.currentIndexChanged.connect(self._review)

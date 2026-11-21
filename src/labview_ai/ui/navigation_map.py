@@ -17,6 +17,7 @@ class NavigationMap(QWidget):
             "Simulated arena map. Click to add a waypoint, obstacle, or start pose."
         )
         self.sim = None
+        self.vision_preview = None
 
     def _layout(self):
         scenario = self.sim.scenario
@@ -96,3 +97,12 @@ class NavigationMap(QWidget):
                 -sin(sim.odometry.heading) * radius * 0.7, -cos(sim.odometry.heading) * radius * 0.7
             ),
         )
+        if self.vision_preview is not None:
+            x, y = self.vision_preview
+            mark = point(x, y)
+            painter.setPen(QPen(QColor("#6cf0ad"), 2))
+            if rect.contains(mark):
+                painter.drawEllipse(mark, 8, 8)
+                painter.drawLine(mark + QPointF(-12, 0), mark + QPointF(12, 0))
+                painter.drawLine(mark + QPointF(0, -12), mark + QPointF(0, 12))
+            painter.drawText(rect.topLeft() + QPointF(8, 17), f"Simulated vision estimate ({x:.2f}, {y:.2f}) m")

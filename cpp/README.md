@@ -91,3 +91,8 @@ and stops simulation progress. EOF exits the process.
 ## NI target preparation
 
 See [myRIO ARMv7 readiness](MYRIO_READINESS.md).
+
+## Virtual camera
+
+See [Vision Simulation](VISION.md) for the C++ pixel detector, camera
+geometry, separate local worker and desktop workflow.

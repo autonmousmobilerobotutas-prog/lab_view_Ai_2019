@@ -292,6 +292,7 @@ class NavigationPanel(QWidget):
         self.timer.stop()
         self._close_worker()
         self.map.sim = self.sim
+        self.map.vision_preview = None
         self._populate(self.wheels, [astuple(w) for w in scenario.wheels], True)
         self._populate(self.obstacles, [astuple(box) for box in scenario.obstacles])
         self._populate(self.waypoints, scenario.waypoints)
@@ -671,6 +672,11 @@ class NavigationPanel(QWidget):
                 for w in self.sim.model.wheels
             )
         )
+
+    def preview_vision_target(self, xy):
+        self.tabs.setCurrentIndex(0)
+        self.map.vision_preview = xy
+        self.map.update()
 
     def stop(self):
         self._closing = True

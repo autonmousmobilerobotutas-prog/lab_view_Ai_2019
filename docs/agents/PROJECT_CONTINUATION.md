@@ -1,6 +1,52 @@
 # Project continuation
 
-## Current checkpoint — Milestone 7A-C++ portable robotics core
+## Current checkpoint — Milestone 7B C++ vision simulation
+
+- Branch `feat/milestone-7b-cpp-vision` targets
+  [PR #38](https://github.com/autonmousmobilerobotutas-prog/lab_view_Ai_2019/pull/38)
+  at `c60b217`. Build `cpp/` and set `LABVIEW_AI_CPP_VISION` to the absolute
+  path of `robot_cpp_vision.exe` on Windows. Open **Vision Simulation** in
+  the source desktop app. [Build, camera model, and workflow](../../cpp/VISION.md).
+- The local C++ worker renders an RGB scene from the virtual navigation pose,
+  then applies color thresholding and connected-component filtering to the
+  pixels. Scene ground truth is separate. Position uses the simulated
+  odometry pose, virtual camera intrinsics and mount, and an explicit known
+  center-height plane. Conditions that invalidate metric projection leave
+  a bearing-only observation. The map preview adds a marker without
+  commanding movement or changing the route.
+- In the 320 × 200 Windows desktop demo, the detector found **2/2 visible red
+  balls** with centroid errors of **0.20 and 0.22 px** and XY errors of
+  **4.2 and 5.8 mm** against the virtual reference. It reported zero detections
+  after full occlusion and zero false positives in the blue-ball test with
+  red selected. After six C++ virtual steps to X 0.839 m, bearings changed from
+  −10.24°/13.12° to −14.53°/9.49°. One visible capture rendered in 4.90 ms
+  and detected in 0.13 ms. These observations are simulated. Qt workspace
+  screenshots and `verification.json` were saved outside Git.
+- Windows and Ubuntu 26.04 under WSL2 built with Clang 22.1.8 via Zig 0.17.1
+  and CMake 4.4.5. Both CTest runs passed **2/2**. The tests cover clipping,
+  multiple balls, color/shape rejection, partial and complete occlusion,
+  noise, calibration transforms and invalid frames. The Qt tests exercise
+  persistence, process recovery, and preview without navigation commands.
+  The focused Windows run passed **22/22** and the full suite passed
+  **465, 5 skipped**, both with clean process exits. The pre-existing
+  navigation watchdog test now drains Qt deferred deletion during teardown.
+  Ruff, compileall, doctor, and the Windows source desktop smoke test passed.
+- The sensor dashboard still treats the physical webcam as unverified.
+  Only the synthetic camera source runs. Real-camera work requires a
+  verified device and capture stack, measured intrinsics and mounting
+  pose, synchronized timestamps and labeled evaluation images. Same-color
+  clutter, partial occlusion and pose errors can bias observations.
+  LabVIEW M0 and the NI ARMv7 target build remain blocked.
+
+### Next milestones
+
+1. **7C:** Implement C++ simulated lift/gripper sequencing with travel
+   limits, held-object state, recovery, and tests for grasp failure.
+2. **7D:** Compose perception, navigation and manipulation into a deterministic
+   simulated pick-and-carry mission. Cover lost detections, stale observations,
+   blocked routes, and failed grasps.
+
+## Previous checkpoint — Milestone 7A-C++ portable robotics core
 
 - Branch `feat/milestone-7a-cpp-robotics-core` targets the
   [PR #37 branch](https://github.com/autonmousmobilerobotutas-prog/lab_view_Ai_2019/pull/37)

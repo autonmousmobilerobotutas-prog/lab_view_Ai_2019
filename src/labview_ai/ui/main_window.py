@@ -65,6 +65,7 @@ from labview_ai.ui.research_panel import ResearchPanel
 from labview_ai.ui.sensor_panel import SensorPanel
 from labview_ai.ui.states import CANCEL_EXPLANATION, describe_build, plan_status_short
 from labview_ai.ui.theme import apply_theme
+from labview_ai.ui.vision_panel import VisionPanel
 from labview_ai.ui.workers import FunctionJob
 from labview_ai.ui.workspace_panels import HistoryPanel, LayoutPanel
 
@@ -262,6 +263,10 @@ class MainWindow(QMainWindow):
             self.mechanical_panel.motor_identities, self,
         )
         self.workspace_tabs.addTab(self.navigation_panel, "Navigation Simulation")
+        self.vision_panel = VisionPanel(self._settings, lambda: self.navigation_panel.sim, self)
+        self.workspace_tabs.addTab(self.vision_panel, "Vision Simulation")
+        self.vision_panel.preview_requested.connect(self._preview_vision_target)
+        self.sensor_panel.open_vision.connect(lambda: self.workspace_tabs.setCurrentWidget(self.vision_panel))
         self.components_panel.sources_requested.connect(self.open_component_sources)
         self.dashboard.open_category.connect(self.open_component_category)
         self.dashboard.open_section.connect(self.open_workspace_section)
@@ -414,6 +419,10 @@ class MainWindow(QMainWindow):
             if self.workspace_tabs.tabText(index) == name:
                 self.workspace_tabs.setCurrentIndex(index)
                 return
+
+    def _preview_vision_target(self, xy) -> None:
+        self.navigation_panel.preview_vision_target(xy)
+        self.workspace_tabs.setCurrentWidget(self.navigation_panel)
 
     def open_component_sources(self, identifier: str) -> None:
         self.research_panel.open_component(identifier)
@@ -802,6 +811,8 @@ class MainWindow(QMainWindow):
             self.mechanical_panel.activate()
         elif self.workspace_tabs.widget(index) is self.navigation_panel:
             self.navigation_panel.refresh_links()
+        elif self.workspace_tabs.widget(index) is self.vision_panel:
+            self.vision_panel.activate()
 
     def new_session(self) -> None:
         if any(k in self._jobs for k in ("plan", "build", "robot")):
@@ -986,6 +997,7 @@ class MainWindow(QMainWindow):
     def shutdown(self, timeout_ms: int = 5000) -> None:
         """Cancel outstanding jobs and wait for the pool so close() is clean."""
         self.navigation_panel.stop()
+        self.vision_panel.stop()
         self.sensor_panel.stop_simulation()
         for job in self._jobs.values():
             job.cancel()
