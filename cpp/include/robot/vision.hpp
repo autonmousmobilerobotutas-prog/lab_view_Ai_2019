@@ -18,7 +18,11 @@ struct Camera {
     double yaw_deg = 0, pitch_down_deg = 12;
 };
 struct Intrinsics { double fx, fy, cx, cy; };
-struct Sphere { double x, y, radius; Color color; };
+struct Sphere {
+    double x, y, radius;
+    Color color;
+    std::optional<double> center_z{};
+};
 struct Block { double x, y, width, depth, height; };
 struct Scene {
     std::vector<Sphere> balls;

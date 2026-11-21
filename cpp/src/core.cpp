@@ -180,7 +180,8 @@ Simulator::Simulator(Config config) : config_(std::move(config)), model_(config_
         !bounded(c.speed, .02, 1) || !bounded(c.max_rate, 1, 40) ||
         !bounded(c.acceleration, 0, 1000) || !bounded(c.bias_pct, -5, 5) ||
         !bounded(c.start.yaw, -2 * pi, 2 * pi) || c.obstacles.size() > 20 ||
-        c.tracking_ticks == 0 || c.tracking_ticks > 24000) {
+        c.tracking_ticks == 0 || c.tracking_ticks > 24000 ||
+        !bounded(c.waypoint_tolerance, .01, .08)) {
         throw std::invalid_argument("Scenario outside simulation limits");
     }
     for (const auto& box : c.obstacles) {
@@ -194,6 +195,10 @@ Simulator::Simulator(Config config) : config_(std::move(config)), model_(config_
         throw std::invalid_argument("Start footprint intersects wall or obstacle");
     }
     state_.truth = state_.odometry = c.start;
+}
+
+bool Simulator::path_clear(Point a, Point b, double padding) const {
+    return bounded(padding, config_.footprint, 10) && clear(a, b, padding);
 }
 
 bool Simulator::clear(Point a, Point b, double pad) const {
@@ -301,7 +306,8 @@ void Simulator::follow() {
     if (state_.state != State::following) return;
     const auto& pose = state_.odometry;
     while (target_ < route_.size() &&
-           std::hypot(route_[target_].point[0] - pose.x, route_[target_].point[1] - pose.y) <= .035) {
+           std::hypot(route_[target_].point[0] - pose.x, route_[target_].point[1] - pose.y) <=
+               config_.waypoint_tolerance) {
         if (route_[target_].waypoint) ++state_.arrived;
         ++target_;
     }

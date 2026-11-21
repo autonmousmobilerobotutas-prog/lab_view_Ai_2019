@@ -90,9 +90,13 @@ class VisionImage(QWidget):
             self.rows = []
         else:
             data = result.metadata
-            w, h = data["width"], data["height"]
-            self.image = QImage(result.rgb, w, h, 3 * w, QImage.Format.Format_RGB888).copy()
-            self.rows = data["detections"]
+            self.show_rgb(data["width"], data["height"], result.rgb, data["detections"])
+            return
+        self.update()
+
+    def show_rgb(self, width, height, rgb, boxes):
+        self.image = QImage(rgb, width, height, 3 * width, QImage.Format.Format_RGB888).copy()
+        self.rows = boxes
         self.update()
 
     def paintEvent(self, _event):  # noqa: N802

@@ -68,7 +68,8 @@ void validate_scene(const Scene& scene) {
     }
     for (const auto& ball : scene.balls) {
         if (!bounded(ball.x, -24, 24) || !bounded(ball.y, -24, 24) ||
-            !bounded(ball.radius, .01, .75) || !valid_color(ball.color)) {
+            !bounded(ball.radius, .01, .75) || !valid_color(ball.color) ||
+            (ball.center_z && !bounded(*ball.center_z, 0, 3))) {
             throw std::invalid_argument("Invalid virtual ball");
         }
     }
@@ -169,7 +170,8 @@ Frame render(const Camera& camera, Pose robot, const Scene& scene, std::uint64_t
     if (!bounded(time_s, 0, 1e9)) throw std::invalid_argument("Invalid simulation timestamp");
     std::vector<RelativeSphere> spheres;
     for (const auto& ball : scene.balls) {
-        spheres.push_back({offset({ball.x, ball.y, ball.radius}, lens.origin, -1), ball.radius, ball.color});
+        const double z = ball.center_z.value_or(ball.radius);
+        spheres.push_back({offset({ball.x, ball.y, z}, lens.origin, -1), ball.radius, ball.color});
     }
     Frame frame{camera.width, camera.height, {}, Provenance::simulated, sequence, time_s};
     frame.rgb.reserve(static_cast<std::size_t>(camera.width * camera.height * 3));

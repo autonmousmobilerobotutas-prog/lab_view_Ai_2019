@@ -101,3 +101,8 @@ geometry, separate local worker and desktop workflow.
 
 See [Manipulation Simulation](MANIPULATION.md) for the native model,
 desktop demo, virtual fault controls and future mission interface.
+
+## Autonomous pick-and-carry
+
+See [Autonomous Mission Simulation](MISSION.md) for the one-command
+demo, shared C++ world, mission states, and evidence export.
