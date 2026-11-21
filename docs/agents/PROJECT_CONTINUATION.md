@@ -1,6 +1,57 @@
 # Project continuation
 
-## Current checkpoint — Milestone 7C C++ manipulation simulation
+## Current checkpoint — Milestone 7D autonomous C++ mission
+
+- Branch `feat/milestone-7d-cpp-mission` targets
+  [PR #40](https://github.com/autonmousmobilerobotutas-prog/lab_view_Ai_2019/pull/40)
+  at `6ef5295`. Build `cpp/`, set `LABVIEW_AI_CPP_MISSION` to the absolute
+  `robot_cpp_mission.exe` path on Windows, start the source app with
+  `--skip-probe`, and open **Autonomous Mission Simulation**.
+  [Mission workflow, ownership, transitions and protocol](../../cpp/MISSION.md).
+- A single C++ worker owns the 50 ms virtual clock, pose, scene and mission
+  state. It reuses the existing wheel controller, RGB detector and lift/jaw
+  model. Planning uses the pixel-derived position and odometry. The virtual
+  contact model owns object attachment. It feeds current object position and
+  elevation to the renderer. Chassis updates are committed only after a
+  successful manipulation pose check.
+- In the Windows Qt demo, **Start Autonomous Mission** completed red-ball
+  pickup, confirmed the grasp, routed the payload around the obstacle, and
+  released it onto the floor. **COMPLETED** occurred at **480 ticks
+  (24.00 simulated seconds)**. The target landed at **(5.193, 1.445, 0.130) m**.
+  Its center was **16.3 mm** from the destination against a **100 mm**
+  tolerance. The evidence records 122 trajectory samples and three accepted
+  metric observations. The blue distractor remained in place.
+- A second Windows Qt run staged temporary camera occlusion. It showed
+  three bounded recovery transitions and completed at **495 ticks
+  (24.75 simulated seconds)** with the same placement error. Native C++ tests
+  also cover blue selection, deterministic replay, no target, bearing-only
+  and stale observations, ambiguous targets, blocked pickup and delivery,
+  navigation timeout, misalignment, failed grasp, lost payload, invalid
+  delivery, failed release, end-stop fault, stop and explicit held-state reset.
+  Python/Qt tests exercise the native process, stale commands, protocol
+  validation, scenario persistence, worker exit and watchdog recovery.
+- Windows and Ubuntu 26.04 under WSL2 built with Clang 22.1.8 through
+  Zig 0.17.1 and CMake 4.4.5. Both passed CTest **4/4**. The focused
+  Windows Python/Qt checks passed **35/35**, and the full Windows suite
+  exited cleanly with **478 passed, 5 skipped**. Ruff, compileall, doctor,
+  and the native Windows source desktop smoke check passed.
+- Evidence stayed outside Git in the local Codex workspace under
+  `mission-7d-evidence/`. Files include `mission-evidence.json`,
+  `occlusion-recovery-evidence.json`, and three Windows Qt screenshots.
+- Fixed hypothetical camera calibration, planar floor, static obstacles and
+  simplified payload clearance define this simulation. Target observations
+  expire after 0.40 virtual seconds and are refreshed before grasp. The
+  desktop shows the last accepted pickup estimate with its age while the
+  payload moves. The mission uses no device interfaces.
+
+### Next checkpoint
+
+Review and integrate the stacked branches, check Windows source and
+distribution readiness, and verify the NI ARMv7 SDK/runtime match offline.
+Hardware commissioning, real calibration, and the physical safety circuit
+remain separate verification work.
+
+## Previous checkpoint — Milestone 7C C++ manipulation simulation
 
 - Branch `feat/milestone-7c-cpp-manipulation` targets
   [PR #39](https://github.com/autonmousmobilerobotutas-prog/lab_view_Ai_2019/pull/39)

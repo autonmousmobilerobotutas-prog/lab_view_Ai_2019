@@ -65,7 +65,7 @@ def test_workspace_exposes_component_layout_and_history_pages(make_window):
     assert titles == ["Assistant", "Components", "Layout", "History", "Overview",
                       "Research & Sources", "myRIO Connection", "Sensor Diagnostics",
                       "Electrical Engineering", "Mechanical Engineering", "Navigation Simulation",
-                      "Vision Simulation", "Manipulation Simulation"]
+                      "Vision Simulation", "Manipulation Simulation", "Autonomous Mission Simulation"]
     assert window.inspector_tabs.count() == 2
 
 

@@ -59,6 +59,7 @@ from labview_ai.ui.health import (
 )
 from labview_ai.ui.manipulation_panel import ManipulationPanel
 from labview_ai.ui.mechanical_panel import MechanicalPanel
+from labview_ai.ui.mission_panel import MissionPanel
 from labview_ai.ui.myrio_panel import MyRIOPanel
 from labview_ai.ui.navigation_panel import NavigationPanel
 from labview_ai.ui.ports import LoadedPorts, load_ports
@@ -273,6 +274,8 @@ class MainWindow(QMainWindow):
             self._settings, self._manipulation_navigation, self.vision_panel.scenario, self
         )
         self.workspace_tabs.addTab(self.manipulation_panel, "Manipulation Simulation")
+        self.mission_panel = MissionPanel(self._settings, self)
+        self.workspace_tabs.addTab(self.mission_panel, "Autonomous Mission Simulation")
         self.components_panel.sources_requested.connect(self.open_component_sources)
         self.dashboard.open_category.connect(self.open_component_category)
         self.dashboard.open_section.connect(self.open_workspace_section)
@@ -1013,6 +1016,7 @@ class MainWindow(QMainWindow):
         self.navigation_panel.stop()
         self.vision_panel.stop()
         self.manipulation_panel.stop()
+        self.mission_panel.shutdown()
         self.sensor_panel.stop_simulation()
         for job in self._jobs.values():
             job.cancel()

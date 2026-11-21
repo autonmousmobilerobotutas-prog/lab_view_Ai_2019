@@ -51,6 +51,7 @@ struct Config {
     double speed = .55, max_rate = 16, acceleration = 80, bias_pct = 0;
     std::uint64_t tracking_ticks = 24000;
     std::vector<Rectangle> obstacles;
+    double waypoint_tolerance = .035;
 };
 
 enum class State { ready, manual, following, blocked, reached, collision, timeout, stopped, fault };
@@ -73,6 +74,7 @@ public:
     bool route(std::vector<Target> targets);
     void follow();
     void stop();
+    bool path_clear(Point a, Point b, double padding) const;
 
 private:
     bool latched() const;
