@@ -1,6 +1,58 @@
 # Project continuation
 
-## Current checkpoint — Milestone 6B mechanical engineering
+## Current checkpoint — Milestone 7A navigation simulation
+
+- Branch `feat/milestone-7a-navigation-simulator` builds on [PR #36](https://github.com/autonmousmobilerobotutas-prog/lab_view_Ai_2019/pull/36) at `64733af`.
+- Open **Navigation Simulation → Drive** and select **Run waypoints**.
+  The built-in scenario uses hypothetical FL/FR/RL/RR omni-wheel geometry
+  and two waypoints. The map supports clicking in waypoints, a start pose,
+  or a rectangular obstacle. Edit exact arena dimensions, obstacles and
+  waypoint order on **Arena and waypoints**. **Reset pose** starts a fresh
+  run. The Drive tab also supports explicit 50 ms body-twist steps.
+- The no-slip conventional omni model projects body velocity onto each
+  wheel's positive traction direction. Rank and observable axes are
+  checked before simulation. A common rate cap preserves the body-twist
+  direction. Wheel angle integration and encoder quantization use fixed
+  50 ms steps. Optional deterministic encoder bias exposes odometry error.
+  Cyan is simulation ground truth. Amber is estimated encoder odometry.
+  The path follower uses the estimate. [Modern Robotics, §13.2](https://modernrobotics.northwestern.edu/nu-gm-book-resource/13-2-omnidirectional-wheeled-mobile-robots-part-1-of-2/).
+- Routing uses a 0.15 m search grid and checks continuous segments against
+  conservative inflated rectangular obstacles and walls. Narrow passages
+  can be rejected by the grid or conservative clearance. Collision, invalid
+  geometry, blocked routes, and tracking timeout report distinct failures.
+  The virtual footprint is intentionally conservative and uses no slip,
+  actuator-dynamics or physical sensor model.
+- **Save virtual setup** stores local configuration between launches.
+  **Export/Open scenario** transfers hypothetical setup JSON. Wheel IDs
+  `SIM-W-FL` through `SIM-W-RR` and corresponding `SIM-M-*` link by
+  corner to read-only Mechanical and Electrical Engineering labels.
+  No configuration or result is written to those physical records.
+- **Identity and measurements → Stage future wheel measurement JSON**
+  validates a separate preview using schema `robot-wheel-measurements/v1`,
+  `units: "mm"`, top-level `source`, and four `wheels` entries with
+  `slot`, `x_mm`, `y_mm`, `radius_mm`, `traction_deg`, and `evidence`.
+  Importing a preview does not apply physical values to the simulation.
+- Native Windows Qt exercised routing, map display and local save/reopen.
+  The default run reached 2/2 waypoints after 334 accepted ticks (16.70 s
+  of simulated time). The physical robot was unavailable, and no controller
+  connection or actuator operation was used. LabVIEW M0 remains blocked.
+- Windows validation: **450 passed, 5 existing symlink-permission skips**.
+  All 18 focused tests passed. The final Windows Qt check verified the map
+  layout at 1024 × 640 and scenario JSON export/import. Ruff, compileall,
+  doctor and the diff check passed.
+
+### Next software-only milestones
+
+1. **7B:** Add a virtual camera frame model and deterministic ball/object
+   detection tests with known projection, occlusion and detection failures.
+2. **7C:** Model virtual lift, gripper and payload state with bounded travel,
+   simulated end stops and failed-grasp cases.
+3. **7D:** Compose perception, navigation and manipulation into a
+   deterministic pick-and-carry mission with stop/recovery scenarios.
+
+Physical validation is a separate milestone for when the robot is available.
+
+## Previous checkpoint — Milestone 6B mechanical engineering
 
 - Branch `feat/milestone-6b-mechanical-engineering` builds on [PR #35](https://github.com/autonmousmobilerobotutas-prog/lab_view_Ai_2019/pull/35) at `c002453`.
 - In the Windows source app, open **Mechanical Engineering → Assembly**.
