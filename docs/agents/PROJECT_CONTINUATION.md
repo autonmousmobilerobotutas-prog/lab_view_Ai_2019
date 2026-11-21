@@ -1,6 +1,50 @@
 # Project continuation
 
-## Current checkpoint — Milestone 7A navigation simulation
+## Current checkpoint — Milestone 7A-C++ portable robotics core
+
+- Branch `feat/milestone-7a-cpp-robotics-core` targets the
+  [PR #37 branch](https://github.com/autonmousmobilerobotutas-prog/lab_view_Ai_2019/pull/37)
+  from commit `1423848`. Build `cpp/` with CMake and run CTest. Set
+  `LABVIEW_AI_CPP_SIM` to the absolute path of `robot_cpp_sim.exe` on Windows
+  and launch the source app with `--skip-probe`. Select **Navigation
+  Simulation → Drive → C++ local process**. [Build and protocol reference](../../cpp/README.md).
+- The worker executes inverse and forward omni kinematics, 50 ms pose
+  integration, encoder odometry, constrained motion, waypoint tracking
+  and collision/fault stops. Python still plans the grid route and
+  stores the scenario. Its existing simulation backend stays selectable.
+  The C++ worker's default 80 rad/s² virtual acceleration limit reached
+  **2/2 waypoints in 337 ticks (16.85 simulated seconds)**. Parity mode
+  disables that limit and matches Python's 334 ticks, encoder counts
+  and pose within the documented tolerances.
+- Windows and Ubuntu 26.04 x86_64 under WSL2 both built with Clang
+  22.1.8 through Zig 0.17.1, CMake 4.4.5 and Ninja. Configure with
+  `cmake -S cpp -B build/cpp -G Ninja -DCMAKE_BUILD_TYPE=Release` from a
+  shell with a C++17 toolchain. For Zig supply `zig;c++` as the compiler
+  and wrappers for `zig ar` and `zig ranlib`. Both
+  `cmake --build` runs and both `ctest --test-dir <build> --output-on-failure`
+  runs passed **1/1**. The Windows Python suite passed **458, 5 skipped**.
+  Focused navigation tests passed **15/15**, including native Qt
+  C++ stepping, routing, recovery from a worker exit, and reply timeout.
+  Ruff, compileall, doctor and the Windows desktop smoke test passed.
+- The local `scripts/check_myrio_cpp.py` returned **BLOCKED**. No NI ARMv7
+  compiler or matching Cortex-A9 sysroot was located. Exact target package
+  versions, glibc/libstdc++ ABI, NI-RIO and C Support evidence, and the
+  matching FPGA personality header remain open for future I/O. The
+  myRIO adapter is disabled. The desktop used local simulation only.
+  [NI target readiness and sources](../../cpp/MYRIO_READINESS.md).
+
+### Next milestones
+
+1. **7B:** Virtual camera and deterministic ball/object detection. Exercise
+   occlusion, missing detections and the image-to-world transform.
+2. **7C:** C++ lift/gripper and pick-and-carry state machines. Simulate
+   travel limits, failed grasps and safe stops.
+3. **7D:** Compose the virtual perception, navigation and manipulation
+   systems. Verify the complete mission and deterministic recovery.
+4. **7E:** Verify the matching NI ARMv7 SDK and runtime before an offline
+   target build. Plan supervised hardware work after the robot is available.
+
+## Previous checkpoint — Milestone 7A navigation simulation
 
 - Branch `feat/milestone-7a-navigation-simulator` builds on [PR #36](https://github.com/autonmousmobilerobotutas-prog/lab_view_Ai_2019/pull/36) at `64733af`.
 - Open **Navigation Simulation → Drive** and select **Run waypoints**.
